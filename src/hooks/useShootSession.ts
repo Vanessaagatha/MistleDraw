@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { saveStripThumb } from "../lib/booth/gallery";
 import { canvasToBlob } from "../lib/booth/scene";
-import { composeStrip, SHOTS_PER_STRIP, thumbnail } from "../lib/booth/strip";
+import { composeStrip, thumbnail } from "../lib/booth/strip";
 
 export type ShootPhase = "idle" | "countdown" | "pose" | "flash" | "between" | "developing" | "done";
 
@@ -35,7 +35,7 @@ export function useShootSession(capture: () => HTMLCanvasElement) {
     captureRef.current = capture;
   }, [capture]);
 
-  const start = useCallback(async (timerSeconds: number) => {
+  const start = useCallback(async (timerSeconds: number, shotCount: number) => {
     const id = ++run.current;
     const alive = () => run.current === id;
     const frames: HTMLCanvasElement[] = [];
@@ -44,7 +44,7 @@ export function useShootSession(capture: () => HTMLCanvasElement) {
       return { ...IDLE, phase: "countdown" };
     });
 
-    for (let i = 0; i < SHOTS_PER_STRIP; i++) {
+    for (let i = 0; i < shotCount; i++) {
       for (let c = timerSeconds; c > 0; c--) {
         setState((s) => ({ ...s, phase: "countdown", shot: i, count: c }));
         await sleep(1000);
@@ -60,7 +60,7 @@ export function useShootSession(capture: () => HTMLCanvasElement) {
       setState((s) => ({ ...s, phase: "flash", shots: [...s.shots, preview] }));
       await sleep(380);
       if (!alive()) return;
-      if (i < SHOTS_PER_STRIP - 1) {
+      if (i < shotCount - 1) {
         setState((s) => ({ ...s, phase: "between" }));
         await sleep(1100);
         if (!alive()) return;

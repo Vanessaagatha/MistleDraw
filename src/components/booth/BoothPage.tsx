@@ -10,7 +10,7 @@ import { useIdentity } from "../../hooks/useIdentity";
 import { useShootSession } from "../../hooks/useShootSession";
 import { useToasts } from "../../hooks/useToasts";
 import { renderScene } from "../../lib/booth/scene";
-import { FRAME_SIZE, SHOTS_PER_STRIP } from "../../lib/booth/strip";
+import { FRAME_SIZE } from "../../lib/booth/strip";
 import { StrokeStore } from "../../lib/drawing/strokeStore";
 import type { DrawOp } from "../../lib/drawing/types";
 import { Snowfall } from "../effects/Snowfall";
@@ -26,7 +26,7 @@ import { Stage } from "../studio/Stage";
 import { StudioMessage, type MessageKind } from "../studio/StudioMessage";
 import { Toasts } from "../studio/Toasts";
 import { TrackingStatus } from "../studio/TrackingStatus";
-import type { TimerSeconds } from "../../config/booth";
+import { loadShotCount, saveShotCount, type ShotCount, type TimerSeconds } from "../../config/booth";
 import { BoothControls } from "./BoothControls";
 import { PrintOut } from "./PrintOut";
 import { ShotTiles } from "./ShotTiles";
@@ -57,6 +57,11 @@ export function BoothPage({
   const collab = useCollab(me, store, push);
   const [ink, setInk] = useState<InkId>("gold");
   const [timer, setTimer] = useState<TimerSeconds>(3);
+  const [shotCount, setShotCountState] = useState<ShotCount>(loadShotCount);
+  const setShotCount = (n: ShotCount) => {
+    setShotCountState(n);
+    saveShotCount(n);
+  };
   const color = INKS.find((i) => i.id === ink)?.color ?? "#DDBB79";
   const size = 14;
 
@@ -297,7 +302,7 @@ export function BoothPage({
                   className="pointer-events-none absolute inset-x-0 bottom-6 z-30 flex justify-center"
                 >
                   <span className="paper rounded-full px-5 py-2 text-lg font-semibold">
-                    Next pose! {shoot.shot + 2}/{SHOTS_PER_STRIP}
+                    Next pose! {shoot.shot + 2}/{shotCount}
                   </span>
                 </motion.div>
               )}
@@ -333,7 +338,7 @@ export function BoothPage({
             </AnimatePresence>
           </div>
 
-          <ShotTiles shots={shoot.shots} current={shoot.shot} running={shoot.running} />
+          <ShotTiles count={shotCount} onCount={setShotCount} shots={shoot.shots} current={shoot.shot} running={shoot.running} />
         </main>
 
         <footer className="pb-1">
@@ -352,7 +357,7 @@ export function BoothPage({
             onToggleCamera={toggleCamera}
             canShoot={camera.status === "active"}
             running={shoot.running && !printing}
-            onShoot={() => shoot.start(timer)}
+            onShoot={() => shoot.start(timer, shotCount)}
             onCancel={shoot.cancel}
           />
         </footer>
@@ -361,9 +366,10 @@ export function BoothPage({
       <PrintOut
         open={printing}
         strip={shoot.strip}
+        frames={shotCount}
         onAgain={() => {
           shoot.cancel();
-          shoot.start(timer);
+          shoot.start(timer, shotCount);
         }}
         onClose={shoot.cancel}
       />

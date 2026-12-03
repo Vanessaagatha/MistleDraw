@@ -44,7 +44,7 @@ export function InfoSheet({ tab, onTab, onClose }: { tab: InfoTab | null; onTab:
             <Row icon={<Camera className="size-5" />} title="Step into the booth">Press enter and allow your camera. Video never leaves your device.</Row>
             <Row icon={<Pointer className="size-5" />} title="Point to draw">Index finger up paints glowing light around you, right on the camera picture.</Row>
             <Row icon={<Hand className="size-5" />} title="Open hand to lift">Open your hand (or any other pose) to move without drawing.</Row>
-            <Row icon={<Sparkles className="size-5" />} title="Strike four poses">Press the red shutter: four shots with a countdown become one photo strip you can download.</Row>
+            <Row icon={<Sparkles className="size-5" />} title="Strike your poses">Pick 3 or 4 shots and press the red shutter: each shot gets a countdown, and together they become one photo strip you can download.</Row>
           </>
         )}
         {tab === "together" && (

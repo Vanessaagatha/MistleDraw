@@ -1,6 +1,5 @@
 /** Classic photobooth strip: frames stacked on warm paper, with a festive footer. */
 export const FRAME_ASPECT = 4 / 3;
-export const SHOTS_PER_STRIP = 4;
 
 const STRIP_W = 900;
 const PAD = 54;

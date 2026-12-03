@@ -11,11 +11,13 @@ const fileName = () => `mistledraw-strip-${new Date().toISOString().slice(0, 16)
 export function PrintOut({
   open,
   strip,
+  frames,
   onAgain,
   onClose,
 }: {
   open: boolean;
   strip: PrintedStrip | null;
+  frames: number;
   onAgain: () => void;
   onClose: () => void;
 }) {
@@ -102,7 +104,7 @@ export function PrintOut({
               className="paper w-full max-w-xs rounded-3xl p-6 text-center lg:text-left"
             >
               <p className="hand text-4xl font-bold leading-none text-berry">Your strip is ready!</p>
-              <p className="mt-2 text-sm text-ink/70">Four frames of Christmas magic. Save it, share it, or strike another pose.</p>
+              <p className="mt-2 text-sm text-ink/70">{frames === 3 ? "Three" : "Four"} frames of Christmas magic. Save it, share it, or strike another pose.</p>
               <div className="mt-5 flex flex-col gap-2.5">
                 <PrimaryButton onClick={() => strip && downloadBlob(strip.blob, fileName())} disabled={!strip} className="w-full">
                   <Download className="size-5" /> Download strip

@@ -1,2 +1,24 @@
 export const TIMERS = [0, 3, 5, 10] as const;
 export type TimerSeconds = (typeof TIMERS)[number];
+
+/** How many photos make one strip. */
+export const SHOT_COUNTS = [3, 4] as const;
+export type ShotCount = (typeof SHOT_COUNTS)[number];
+
+const SHOTS_KEY = "mistledraw:shots";
+
+export function loadShotCount(): ShotCount {
+  try {
+    return localStorage.getItem(SHOTS_KEY) === "3" ? 3 : 4;
+  } catch {
+    return 4;
+  }
+}
+
+export function saveShotCount(n: ShotCount) {
+  try {
+    localStorage.setItem(SHOTS_KEY, String(n));
+  } catch {
+    /* not remembered in private mode — fine */
+  }
+}
