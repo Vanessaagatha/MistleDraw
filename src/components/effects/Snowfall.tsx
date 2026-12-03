@@ -15,7 +15,8 @@ interface Flake {
  * Canvas snowfall. Cheap enough to run behind everything: one canvas, no DOM nodes per flake.
  * Pauses when the tab is hidden and renders a still scene for reduced-motion users.
  */
-export function Snowfall({ density = 1, className = "" }: { density?: number; className?: string }) {
+/** `tone="dark"` = ivory flakes on dark backgrounds; `tone="light"` = soft frost-blue flakes on paper. */
+export function Snowfall({ density = 1, className = "", tone = "dark" }: { density?: number; className?: string; tone?: "dark" | "light" }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -60,7 +61,14 @@ export function Snowfall({ density = 1, className = "" }: { density?: number; cl
       ctx.clearRect(0, 0, width, height);
       for (const f of flakes) {
         ctx.beginPath();
-        ctx.fillStyle = f.frost ? `rgba(161, 212, 228, ${f.alpha})` : `rgba(245, 235, 216, ${f.alpha})`;
+        ctx.fillStyle =
+          tone === "light"
+            ? f.frost
+              ? `rgba(120, 175, 196, ${f.alpha * 0.7})`
+              : `rgba(161, 212, 228, ${f.alpha * 0.9})`
+            : f.frost
+              ? `rgba(161, 212, 228, ${f.alpha})`
+              : `rgba(245, 235, 216, ${f.alpha})`;
         ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
         ctx.fill();
       }
@@ -104,7 +112,7 @@ export function Snowfall({ density = 1, className = "" }: { density?: number; cl
       ro.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [density]);
+  }, [density, tone]);
 
   return <canvas ref={canvasRef} aria-hidden className={`pointer-events-none absolute inset-0 h-full w-full ${className}`} />;
 }

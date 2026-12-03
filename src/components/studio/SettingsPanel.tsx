@@ -16,18 +16,18 @@ function Toggle({ label, hint, checked, onChange }: { label: string; hint?: stri
     <label className="flex cursor-pointer items-start justify-between gap-4 py-3">
       <span>
         <span className="block text-sm font-medium">{label}</span>
-        {hint && <span className="mt-0.5 block text-xs text-ivory/55">{hint}</span>}
+        {hint && <span className="mt-0.5 block text-xs text-ink/60">{hint}</span>}
       </span>
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
-      <span className="relative mt-0.5 h-6 w-11 shrink-0 rounded-full bg-ivory/15 transition peer-checked:bg-gold peer-focus-visible:ring-2 peer-focus-visible:ring-gold after:absolute after:left-1 after:top-1 after:size-4 after:rounded-full after:bg-ivory after:transition peer-checked:after:translate-x-5 peer-checked:after:bg-forest" />
+      <span className="relative mt-0.5 h-6 w-11 shrink-0 rounded-full bg-ink/15 transition peer-checked:bg-berry peer-focus-visible:ring-2 peer-focus-visible:ring-berry after:absolute after:left-1 after:top-1 after:size-4 after:rounded-full after:bg-white after:transition peer-checked:after:translate-x-5 peer-checked:after:bg-white" />
     </label>
   );
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="border-t border-ivory/10 pt-4">
-      <h3 className="mb-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-gold/80">{title}</h3>
+    <section className="border-t border-ink/25 pt-4">
+      <h3 className="mb-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-berry">{title}</h3>
       {children}
     </section>
   );
@@ -46,9 +46,9 @@ function LiveStats({ statsRef, delegate }: { statsRef: RefObject<TrackingStats>;
         ["Per frame", `${stats.inferenceMs.toFixed(1)} ms`],
         ["Runs on", delegate ?? "—"],
       ].map(([k, v]) => (
-        <div key={k} className="rounded-xl bg-ivory/5 px-2 py-2.5">
+        <div key={k} className="rounded-xl bg-ink/5 px-2 py-2.5">
           <dd className="text-sm font-semibold">{v}</dd>
-          <dt className="text-[11px] text-ivory/55">{k}</dt>
+          <dt className="text-[11px] text-ink/60">{k}</dt>
         </div>
       ))}
     </dl>
@@ -88,7 +88,7 @@ export function SettingsPanel({
       {open && (
         <>
           <motion.div
-            className="fixed inset-0 z-40 bg-forest-deep/40"
+            className="fixed inset-0 z-40 bg-ink/30"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -101,10 +101,10 @@ export function SettingsPanel({
             animate={{ x: 0 }}
             exit={{ x: "105%" }}
             transition={{ type: "spring", stiffness: 320, damping: 34 }}
-            className="glass fixed inset-y-3 right-3 z-50 flex w-[min(22rem,calc(100vw-1.5rem))] flex-col gap-4 overflow-y-auto rounded-3xl p-5"
+            className="paper-soft fixed inset-y-3 right-3 z-50 flex w-[min(22rem,calc(100vw-1.5rem))] flex-col gap-4 overflow-y-auto rounded-3xl p-5"
           >
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-2xl font-semibold">Studio settings</h2>
+              <h2 className=" text-2xl font-semibold">Studio settings</h2>
               <IconButton label="Close settings" onClick={onClose}>
                 <X className="size-5" />
               </IconButton>
@@ -117,7 +117,7 @@ export function SettingsPanel({
                   <select
                     value={deviceId ?? ""}
                     onChange={(e) => onDevice(e.target.value)}
-                    className="focus-ring w-full rounded-xl border border-ivory/15 bg-forest-deep px-3 py-2.5 text-sm"
+                    className="focus-ring w-full rounded-xl border border-ink/25 bg-white px-3 py-2.5 text-sm"
                   >
                     {devices.map((d, i) => (
                       <option key={d.deviceId} value={d.deviceId}>
@@ -127,7 +127,7 @@ export function SettingsPanel({
                   </select>
                 </label>
               ) : (
-                <p className="py-3 text-sm text-ivory/60">{devices[0]?.label || "Using your default camera."}</p>
+                <p className="py-3 text-sm text-ink/60">{devices[0]?.label || "Using your default camera."}</p>
               )}
               <Toggle
                 label="Mirror view"
@@ -140,7 +140,7 @@ export function SettingsPanel({
             <Section title="Tracking">
               <div className="py-3">
                 <span className="mb-2 block text-sm font-medium">Steadiness</span>
-                <div role="radiogroup" aria-label="Steadiness" className="grid grid-cols-3 gap-1 rounded-full bg-ivory/5 p-1">
+                <div role="radiogroup" aria-label="Steadiness" className="grid grid-cols-3 gap-1 rounded-full bg-ink/5 p-1">
                   {(["low", "medium", "high"] as const).map((lvl) => (
                     <button
                       key={lvl}
@@ -148,14 +148,14 @@ export function SettingsPanel({
                       aria-checked={settings.smoothing === lvl}
                       onClick={() => onChange({ ...settings, smoothing: lvl })}
                       className={`focus-ring rounded-full py-1.5 text-sm capitalize transition ${
-                        settings.smoothing === lvl ? "bg-gold font-semibold text-forest" : "text-ivory/75 hover:text-ivory"
+                        settings.smoothing === lvl ? "bg-ink font-semibold text-paper-light" : "text-ink/80 hover:text-ink"
                       }`}
                     >
                       {lvl}
                     </button>
                   ))}
                 </div>
-                <span className="mt-2 block text-xs text-ivory/55">Higher is calmer; lower reacts faster.</span>
+                <span className="mt-2 block text-xs text-ink/60">Higher is calmer; lower reacts faster.</span>
               </div>
               <Toggle
                 label="Show hand skeleton"
@@ -166,7 +166,7 @@ export function SettingsPanel({
               <LiveStats statsRef={statsRef} delegate={delegate} />
             </Section>
 
-            <p className="mt-auto text-xs leading-relaxed text-ivory/45">
+            <p className="mt-auto text-xs leading-relaxed text-ink/60">
               Hand tracking runs entirely in this browser with MediaPipe. No video or images are uploaded or stored.
             </p>
           </motion.aside>

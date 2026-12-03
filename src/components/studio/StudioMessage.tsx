@@ -2,7 +2,7 @@ import { motion } from "framer-motion";
 import { Camera, CameraOff, Loader2, LockKeyhole, PlugZap, ShieldAlert, TriangleAlert, Unplug, Wand2, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import type { CameraStatus } from "../../hooks/useCamera";
-import { GhostButton, GoldButton } from "../ui/Buttons";
+import { SecondaryButton, PrimaryButton } from "../ui/Buttons";
 
 export type MessageKind = Exclude<CameraStatus, "active"> | "primer" | "model-loading" | "model-error";
 
@@ -83,28 +83,28 @@ export function StudioMessage({
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: -10 }}
       transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-      className="glass pointer-events-auto mx-4 w-full max-w-md rounded-3xl p-8 text-center"
+      className="paper-soft pointer-events-auto mx-4 w-full max-w-md rounded-3xl p-8 text-center"
     >
-      <span className="mx-auto grid size-14 place-items-center rounded-full border border-gold/40 text-gold shadow-[0_0_30px_-8px_rgba(221,187,121,0.8)]">
+      <span className="mx-auto grid size-14 place-items-center rounded-full border border-ink text-berry shadow-[0_0_30px_-8px_rgba(221,187,121,0.8)]">
         <Icon className={`size-6 ${c.spinning ? "animate-spin" : ""}`} strokeWidth={1.6} />
       </span>
-      <h2 className="mt-5 font-display text-3xl font-semibold">{c.title}</h2>
-      <p className="mt-3 text-sm leading-relaxed text-ivory/70">
+      <h2 className="mt-5  text-3xl font-semibold">{c.title}</h2>
+      <p className="mt-3 text-sm leading-relaxed text-ink/80">
         {kind === "model-loading" && progress !== undefined ? `Loading hand tracking… ${Math.round(progress * 100)}%` : c.body}
       </p>
       {kind === "model-loading" && progress !== undefined && (
-        <div className="mx-auto mt-4 h-1 w-48 overflow-hidden rounded-full bg-ivory/10">
-          <div className="h-full rounded-full bg-gold transition-[width]" style={{ width: `${Math.round(progress * 100)}%` }} />
+        <div className="mx-auto mt-4 h-1 w-48 overflow-hidden rounded-full bg-ink/10">
+          <div className="h-full rounded-full bg-berry transition-[width]" style={{ width: `${Math.round(progress * 100)}%` }} />
         </div>
       )}
-      {detail && <p className="mt-3 break-words text-xs text-ivory/40">Details: {detail}</p>}
+      {detail && <p className="mt-3 break-words text-xs text-ink/60">Details: {detail}</p>}
       <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
         {c.action && onAction && (
-          <GoldButton onClick={onAction} className="!px-6 !py-3 !text-sm">
+          <PrimaryButton onClick={onAction} className="!px-6 !py-3 !text-sm">
             {c.action}
-          </GoldButton>
+          </PrimaryButton>
         )}
-        {blocking && <GhostButton onClick={onHome}>Back home</GhostButton>}
+        {blocking && <SecondaryButton onClick={onHome}>Back home</SecondaryButton>}
       </div>
     </motion.div>
   );

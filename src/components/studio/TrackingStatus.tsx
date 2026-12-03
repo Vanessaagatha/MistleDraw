@@ -13,7 +13,7 @@ const GESTURE_LABEL: Record<Gesture, string> = {
 type Tone = "idle" | "busy" | "search" | "good" | "warn" | "bad";
 
 const DOT: Record<Tone, string> = {
-  idle: "bg-ivory/40",
+  idle: "bg-ink/30",
   busy: "bg-gold animate-pulse",
   search: "bg-frost animate-pulse",
   good: "bg-[#6FBF8E] shadow-[0_0_10px_#6FBF8E]",
@@ -46,7 +46,7 @@ export function TrackingStatus(props: {
 }) {
   const { tone, text } = describeStatus(props.camera, props.model, props.progress, props.tracking, props.gesture);
   return (
-    <div role="status" aria-live="polite" data-testid="tracking-status" className="glass flex h-11 items-center gap-2.5 rounded-full px-4 text-sm font-medium">
+    <div role="status" aria-live="polite" data-testid="tracking-status" className="paper-soft flex h-11 items-center gap-2.5 rounded-full px-4 text-sm font-medium">
       <span className={`size-2.5 shrink-0 rounded-full ${DOT[tone]}`} />
       <span className="whitespace-nowrap">{text}</span>
     </div>

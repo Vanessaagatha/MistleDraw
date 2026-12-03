@@ -4,17 +4,22 @@
 
 MistleDraw is a Christmas-themed web app where you draw in the air with your hand. Your webcam sees your hand, [MediaPipe Hand Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker) finds its 21 landmarks, and a glowing cursor follows the tip of your index finger. Everything runs locally in the browser: no backend, no account, and no video ever leaves your device.
 
-> **Status: Phase 2.** Hand tracking, air drawing that stays, your camera as the canvas, live drawing with friends, and photo snapshots all work. Next: Christmas brushes and magical effects (Phase 3).
+> **Status:** a Christmas photobooth: a hand-drawn booth to step into, air drawing with your finger, 4-shot photo strips, and drawing together with friends.
 
 ## Features
 
-**Draw in the air**
-- ☝️ **Point** (index finger up) to draw; ✋ **open your hand** (or any other pose) to lift the brush
-- Strokes stay: glowing light trails with a bright core, smoothed with curves
-- **Your camera is the stage:** you see yourself full-screen (mirrored) and draw around yourself. Ink sits exactly where your fingertip is on screen.
-- Ink colours, brush size, **undo** (button or Ctrl/Cmd+Z), **clear** (with confirmation)
-- **Snapshot:** 3-2-1 countdown, flash, and a JPEG of you plus your drawing, signed "✦ MistleDraw"
-- A live gesture coach shows what the camera sees; hints help you get started
+**The doodle booth (home)**
+- An original hand-drawn Christmas photobooth that draws itself line by line when the site loads (sign, lights, snow, curtain, stool, mirror, wreath, candy cane, hot cocoa)
+- Press **enter**: red velvet curtains close and open into the booth
+- The "featured strips" window shows your latest strips (small previews kept on this device)
+- How it works, Draw together and Privacy notes in a small info sheet
+
+**Inside the booth: "Strike a Pose"**
+- Your camera in an inked frame on candy-cane wallpaper; a glowing brush follows your fingertip
+- ☝️ **Point** to draw, ✋ **open your hand** to lift; undo (or Ctrl/Cmd+Z), clear, 5 ink colours; a live gesture guide
+- **Shutter + timer (Off / 3s / 5s / 10s):** 4 shots, each with a countdown, "Pose!" and a flash; frames fill the 1–4 tiles
+- **Photo strip:** the 4 frames (with your drawings) become a classic strip with a "MistleDraw" footer and date. It **prints out of a slot**, develops from sepia to colour, then **Download**, **Share** (phones) or **Take another**
+- Mirror and camera toggles, settings (webcam, steadiness, hand skeleton, live stats)
 
 **Draw together (peer-to-peer)**
 - **Draw together → Create invite link**, then share the link (copy or WhatsApp). Up to 6 people.
@@ -113,25 +118,26 @@ Strokes are stored in "selfie space" (normalized coordinates of the mirrored cam
 ```
 scripts/prepare-mediapipe.mjs   copies WASM + downloads the model
 src/
-  config/        vision.ts, palette.ts
+  config/        vision.ts · palette.ts · booth.ts
   lib/vision/    handTracker · gestures · oneEuroFilter · types
-  lib/drawing/   types · strokeStore · penEngine · geometry · render · snapshot
+  lib/drawing/   types · strokeStore · penEngine · geometry · render
+  lib/booth/     scene (render a frame) · strip (compose the strip) · gallery (recent strips)
   lib/collab/    protocol · room · errors
-  hooks/         useCamera · useHandTracking · useDrawingEngine · useCollab · useIdentity · useToasts · useHashRoute
+  hooks/         useCamera · useHandTracking · useDrawingEngine · useShootSession · useCollab · useIdentity · useToasts · useHashRoute
   components/
-    effects/     Snowfall · ChristmasLights
-    landing/     LandingPage · Hero · AirDrawDemo · HowItWorks
-    studio/      StudioPage · Stage · Toolbar · GestureCoach · TrackingStatus · SettingsPanel ·
-                 InvitePanel · JoinDialog · Participants · Dialog · Toasts · StudioMessage
+    home/        BoothHome · DoodleBooth · InfoSheet · Curtains
+    booth/       BoothPage · BoothControls · ShotTiles · PrintOut
+    studio/      Stage · GestureCoach · TrackingStatus · SettingsPanel · InvitePanel · JoinDialog · Participants · Dialog · Toasts · StudioMessage
+    effects/     Snowfall
     ui/          Buttons · Logo
-  App.tsx        hash routes: #/ and #/studio?room=…  (the studio is lazy-loaded)
+  App.tsx        hash routes: #/ and #/booth?room=…  (#/studio still works; the booth is lazy-loaded)
 ```
 
 ## Privacy
 
 - Video frames go from your camera to MediaPipe inside your browser tab. They are never uploaded, stored or sent to friends.
 - In a shared session, only strokes, cursor positions and your chosen name travel, directly between browsers. The signaling server only helps browsers find each other.
-- Photos are created in your browser and saved to your own downloads.
+- Strips are created in your browser and saved to your own downloads. Small previews of your last 5 strips stay in this browser's storage for the booth window.
 
 ## Troubleshooting
 

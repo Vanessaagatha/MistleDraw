@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { CollabState } from "../../hooks/useCollab";
 import { inviteLink } from "../../hooks/useHashRoute";
 import { ROOM_ERROR_TEXT } from "../../lib/collab/errors";
-import { GhostButton, GoldButton } from "../ui/Buttons";
+import { SecondaryButton, PrimaryButton } from "../ui/Buttons";
 import { Dialog } from "./Dialog";
 import { Avatar } from "./Participants";
 
@@ -18,7 +18,7 @@ export function NameField({ value, onChange, autoFocus }: { value: string; onCha
         maxLength={24}
         autoFocus={autoFocus}
         placeholder="e.g. Gatha"
-        className="focus-ring w-full rounded-xl border border-ivory/15 bg-forest-deep/70 px-3.5 py-2.5 text-sm placeholder:text-ivory/35"
+        className="focus-ring w-full rounded-xl border border-ink/25 bg-white px-3.5 py-2.5 text-sm placeholder:text-ink/60"
       />
     </label>
   );
@@ -49,43 +49,43 @@ export function InvitePanel({
     <Dialog open={open} onClose={onClose} title={collab.status === "joined" ? "Drawing together" : "Draw together"} testId="invite-panel">
       {(collab.status === "idle" || collab.status === "error" || collab.status === "ended") && (
         <div className="mt-3 space-y-5">
-          <p className="text-sm leading-relaxed text-ivory/70">
+          <p className="text-sm leading-relaxed text-ink/80">
             Invite up to 5 friends with a link. Everyone draws on their own camera and sees each other's strokes live.
           </p>
-          <p className="flex items-start gap-2 rounded-2xl bg-ivory/5 px-3.5 py-3 text-xs leading-relaxed text-ivory/65">
-            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-frost" />
+          <p className="flex items-start gap-2 rounded-2xl bg-ink/5 px-3.5 py-3 text-xs leading-relaxed text-ink/80">
+            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-[#2f7f99]" />
             Only strokes, cursor positions and your name are shared — never your camera video.
           </p>
           <NameField value={name} onChange={onName} autoFocus />
           {collab.status === "error" && collab.error && (
-            <p role="alert" className="text-sm text-[#E8737E]">
+            <p role="alert" className="text-sm text-berry">
               {ROOM_ERROR_TEXT[collab.error]}
             </p>
           )}
-          <GoldButton onClick={onHost} disabled={!name.trim()} className="w-full !py-3.5 !text-sm">
+          <PrimaryButton onClick={onHost} disabled={!name.trim()} className="w-full !py-3.5 !text-sm">
             <Users className="size-4" /> Create invite link
-          </GoldButton>
+          </PrimaryButton>
         </div>
       )}
 
       {collab.status === "connecting" && (
-        <p className="mt-6 flex items-center gap-3 text-sm text-ivory/75">
-          <Loader2 className="size-5 animate-spin text-gold" /> Opening your canvas to friends…
+        <p className="mt-6 flex items-center gap-3 text-sm text-ink/80">
+          <Loader2 className="size-5 animate-spin text-berry" /> Opening your canvas to friends…
         </p>
       )}
 
       {collab.status === "hosting" && (
         <div className="mt-4 space-y-5">
-          <p className="text-sm text-ivory/70">Send this link. It works while you keep this tab open.</p>
+          <p className="text-sm text-ink/80">Send this link. It works while you keep this tab open.</p>
           <div className="flex gap-2">
             <input
               readOnly
               value={link}
               aria-label="Invite link"
               onFocus={(e) => e.currentTarget.select()}
-              className="min-w-0 flex-1 rounded-xl border border-ivory/15 bg-forest-deep/70 px-3 py-2.5 font-mono text-xs"
+              className="min-w-0 flex-1 rounded-xl border border-ink/25 bg-white px-3 py-2.5 font-mono text-xs"
             />
-            <GhostButton
+            <SecondaryButton
               onClick={async () => {
                 await navigator.clipboard.writeText(link);
                 setCopied(true);
@@ -93,7 +93,7 @@ export function InvitePanel({
               }}
             >
               {copied ? <Check className="size-4" /> : <Copy className="size-4" />} {copied ? "Copied" : "Copy"}
-            </GhostButton>
+            </SecondaryButton>
           </div>
           <a
             href={`https://wa.me/?text=${encodeURIComponent(`Come draw Christmas magic with me on MistleDraw ✨ ${link}`)}`}
@@ -107,8 +107,8 @@ export function InvitePanel({
       )}
 
       {(collab.status === "hosting" || collab.status === "joined") && (
-        <div className="mt-6 border-t border-ivory/10 pt-5">
-          <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-gold/80">
+        <div className="mt-6 border-t border-ink/25 pt-5">
+          <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-berry">
             On the canvas ({collab.participants.length})
           </h3>
           <ul className="space-y-2">
@@ -116,13 +116,13 @@ export function InvitePanel({
               <li key={p.id} className="flex items-center gap-3 text-sm">
                 <Avatar p={p} size={30} />
                 <span className="flex-1 truncate">{p.name}</span>
-                {p.host && <Crown className="size-4 text-gold" aria-label="Host" />}
+                {p.host && <Crown className="size-4 text-berry" aria-label="Host" />}
               </li>
             ))}
           </ul>
-          <GhostButton onClick={onLeave} className="mt-5 w-full !border-[#A13942]/60 !text-[#E8737E] hover:!border-[#E8737E]">
+          <SecondaryButton onClick={onLeave} className="mt-5 w-full !border-[#A13942]/60 !text-berry hover:!border-[#E8737E]">
             <LogOut className="size-4" /> {collab.role === "host" ? "End session for everyone" : `Leave ${host?.name ?? "the"}'s canvas`}
-          </GhostButton>
+          </SecondaryButton>
         </div>
       )}
     </Dialog>

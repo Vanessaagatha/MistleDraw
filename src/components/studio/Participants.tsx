@@ -12,7 +12,7 @@ export function Avatar({ p, size = 32 }: { p: Participant; size?: number }) {
   return (
     <span
       title={p.host ? `${p.name} (host)` : p.name}
-      className="inline-grid shrink-0 place-items-center rounded-full font-semibold text-forest ring-2 ring-forest-deep"
+      className="inline-grid shrink-0 place-items-center rounded-full font-semibold text-forest ring-2 ring-paper-light"
       style={{ width: size, height: size, background: p.color, fontSize: size * 0.38 }}
     >
       {initials(p.name)}
@@ -28,7 +28,7 @@ export function ParticipantStack({ participants, onClick }: { participants: Part
     <button
       onClick={onClick}
       aria-label={`${participants.length} people drawing: ${participants.map((p) => p.name).join(", ")}`}
-      className="focus-ring glass flex h-11 items-center rounded-full pl-1.5 pr-3"
+      className="focus-ring paper-soft flex h-11 items-center rounded-full pl-1.5 pr-3"
       data-testid="participants"
     >
       <span className="flex">
