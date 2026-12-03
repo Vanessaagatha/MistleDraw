@@ -13,11 +13,6 @@ export const VISION_CONFIG = {
   lostAfterMs: 450,
   /** …and how many detection frames in a row must miss it. A single missed frame is ignored. */
   lostAfterFrames: 3,
-  /**
-   * Portion of the camera frame (each edge) that maps outside the canvas.
-   * Lets people reach the canvas edges without stretching to the camera's edge.
-   */
-  reachMargin: { x: 0.12, y: 0.1 },
 } as const;
 
 export type SmoothingLevel = "low" | "medium" | "high";

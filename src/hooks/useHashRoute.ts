@@ -2,21 +2,36 @@ import { useCallback, useEffect, useState } from "react";
 
 export type Route = "home" | "studio";
 
-const read = (): Route => (window.location.hash.replace(/^#\/?/, "") === "studio" ? "studio" : "home");
+interface Location {
+  route: Route;
+  params: URLSearchParams;
+}
 
-/** Tiny hash router: two screens don't need a routing library, and back/forward still work. */
+function read(): Location {
+  const raw = window.location.hash.replace(/^#\/?/, "");
+  const [path, query = ""] = raw.split("?");
+  return { route: path === "studio" ? "studio" : "home", params: new URLSearchParams(query) };
+}
+
+/** Tiny hash router (#/ and #/studio?room=…): two screens don't need a routing library. */
 export function useHashRoute() {
-  const [route, setRoute] = useState<Route>(read);
+  const [loc, setLoc] = useState<Location>(read);
 
   useEffect(() => {
-    const onChange = () => setRoute(read());
+    const onChange = () => setLoc(read());
     window.addEventListener("hashchange", onChange);
     return () => window.removeEventListener("hashchange", onChange);
   }, []);
 
-  const navigate = useCallback((to: Route) => {
-    window.location.hash = to === "studio" ? "/studio" : "/";
+  const navigate = useCallback((to: Route, params?: Record<string, string>) => {
+    const q = params ? `?${new URLSearchParams(params)}` : "";
+    window.location.hash = to === "studio" ? `/studio${q}` : "/";
   }, []);
 
-  return { route, navigate };
+  return { route: loc.route, params: loc.params, navigate };
+}
+
+export function inviteLink(roomId: string) {
+  const { origin, pathname } = window.location;
+  return `${origin}${pathname}#/studio?room=${encodeURIComponent(roomId)}`;
 }

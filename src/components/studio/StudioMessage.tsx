@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import type { CameraStatus } from "../../hooks/useCamera";
 import { GhostButton, GoldButton } from "../ui/Buttons";
 
-export type MessageKind = Exclude<CameraStatus, "active"> | "primer" | "off" | "model-loading" | "model-error";
+export type MessageKind = Exclude<CameraStatus, "active"> | "primer" | "model-loading" | "model-error";
 
 interface Copy {
   icon: LucideIcon;
@@ -22,7 +22,6 @@ const COPY: Record<MessageKind, Copy> = {
     action: "Enable camera",
   },
   idle: { icon: Camera, title: "Camera is off", body: "Turn it on to start tracking your hand.", action: "Turn camera on" },
-  off: { icon: CameraOff, title: "Camera is off", body: "Turn it back on whenever you're ready.", action: "Turn camera on" },
   requesting: {
     icon: Loader2,
     spinning: true,

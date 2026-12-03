@@ -17,6 +17,7 @@
     "@mediapipe/tasks-vision": "^1.2.3",
     "framer-motion": "^14.14.0",
     "lucide-react": "^1.87.0",
+    "peerjs": "^1.5.5",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
@@ -31,5 +32,5 @@
     "typescript": "~7.0.2",
     "vite": "^8.4.0"
   },
-  "description": "MistleDraw \u2014 draw your Christmas magic in the air with hand tracking."
+  "description": "MistleDraw — draw your Christmas magic in the air with hand tracking."
 }

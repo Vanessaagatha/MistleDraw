@@ -159,7 +159,7 @@ export function SettingsPanel({
               </div>
               <Toggle
                 label="Show hand skeleton"
-                hint="Draws the 21 tracked points on the camera preview."
+                hint="Draws the 21 tracked hand points over your hand."
                 checked={settings.showSkeleton}
                 onChange={(showSkeleton) => onChange({ ...settings, showSkeleton })}
               />

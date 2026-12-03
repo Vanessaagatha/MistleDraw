@@ -1,17 +1,22 @@
 import { motion } from "framer-motion";
-import { Camera, Grab, Hand, Pointer, Sparkles, Wand2 } from "lucide-react";
+import { Aperture, Camera, Hand, Pointer, ScanFace, Sparkles, Users, Wand2 } from "lucide-react";
 import type { ReactNode } from "react";
 
 const STEPS = [
   { icon: Camera, title: "Allow your camera", text: "Video is processed on your device and never uploaded." },
   { icon: Hand, title: "Raise one hand", text: "Stand an arm's length away, palm facing the screen, in good light." },
-  { icon: Wand2, title: "Point and paint", text: "A glowing brush follows the tip of your index finger." },
+  { icon: Wand2, title: "Point and paint", text: "Glowing light trails follow the tip of your index finger." },
 ];
 
 const GESTURES = [
-  { icon: Pointer, name: "Point", text: "Index finger up guides the glowing brush." },
-  { icon: Hand, name: "Open palm", text: "Open your hand to lift the brush and rest." },
-  { icon: Grab, name: "Pinch", text: "Touch thumb to index finger to pick things up." },
+  { icon: Pointer, name: "Point", text: "Index finger up paints glowing light." },
+  { icon: Hand, name: "Open hand", text: "Open your hand to lift the brush and move freely." },
+];
+
+const FEATURES = [
+  { icon: ScanFace, title: "Draw around yourself", text: "Your camera is the canvas. Crown yourself with stars, wrap your shoulders in garlands." },
+  { icon: Users, title: "Draw with friends", text: "Send an invite link. Everyone draws live on the same canvas, each from their own camera." },
+  { icon: Aperture, title: "Snap the moment", text: "A 3-2-1 countdown, a flash, and your festive photo is saved and ready to share." },
 ];
 
 function Reveal({ children, delay = 0 }: { children: ReactNode; delay?: number }) {
@@ -62,9 +67,9 @@ export function HowItWorks() {
             Speak in <em className="gold-text font-medium">gestures</em>
           </h2>
           <p className="mx-auto mt-3 max-w-md text-center text-sm text-ivory/60">
-            The studio recognizes your hand pose live and shows it in the status bar.
+            The studio reads your hand pose live — a little guide in the corner shows what it sees.
           </p>
-          <dl className="mt-12 grid gap-10 sm:grid-cols-3">
+          <dl className="mx-auto mt-12 grid max-w-xl gap-10 sm:grid-cols-2">
             {GESTURES.map((g) => (
               <div key={g.name} className="text-center">
                 <dt className="flex flex-col items-center gap-3">
@@ -75,6 +80,25 @@ export function HowItWorks() {
               </div>
             ))}
           </dl>
+        </div>
+      </Reveal>
+
+      <Reveal delay={0.1}>
+        <div className="mx-auto mt-24 max-w-5xl border-t border-gold/20 pt-16">
+          <h2 className="text-center font-display text-4xl font-semibold sm:text-5xl">
+            Made for <em className="gold-text font-medium">sharing</em>
+          </h2>
+          <ul className="mt-12 grid gap-10 md:grid-cols-3">
+            {FEATURES.map((f) => (
+              <li key={f.title} className="flex gap-4 md:flex-col md:items-center md:text-center">
+                <f.icon className="size-9 shrink-0 text-frost drop-shadow-[0_0_12px_rgba(161,212,228,0.5)]" strokeWidth={1.3} />
+                <div>
+                  <h3 className="font-display text-2xl font-semibold">{f.title}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-ivory/65">{f.text}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
       </Reveal>
 

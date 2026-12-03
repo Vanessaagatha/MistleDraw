@@ -32,8 +32,8 @@ export function Hero({ onStart }: { onStart: () => void }) {
             Draw Your Christmas Magic.
           </motion.p>
           <motion.p {...rise(0.45)} className="mx-auto mt-6 max-w-md text-base leading-relaxed text-ivory/75 lg:mx-0">
-            Raise your hand to your webcam and paint glowing stars, trees and wishes in the air. No mouse, no tablet — just one
-            pointed finger and a little Christmas spirit.
+            Raise your hand to your webcam and paint glowing stars, garlands and wishes in the air around you — on your own or
+            with friends. No mouse, no tablet, just one pointed finger.
           </motion.p>
           <motion.div {...rise(0.55)} className="mt-9 flex flex-col items-center gap-4 sm:flex-row lg:justify-start sm:justify-center">
             <GoldButton onClick={onStart}>

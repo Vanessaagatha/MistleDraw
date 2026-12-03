@@ -15,7 +15,8 @@ function StudioFallback() {
 }
 
 export default function App() {
-  const { route, navigate } = useHashRoute();
+  const { route, params, navigate } = useHashRoute();
+  const room = params.get("room");
 
   return (
     <AnimatePresence mode="wait">
@@ -28,7 +29,7 @@ export default function App() {
       >
         {route === "studio" ? (
           <Suspense fallback={<StudioFallback />}>
-            <StudioPage onHome={() => navigate("home")} />
+            <StudioPage onHome={() => navigate("home")} roomParam={room} clearRoomParam={() => navigate("studio")} />
           </Suspense>
         ) : (
           <LandingPage onStart={() => navigate("studio")} />
