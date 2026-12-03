@@ -1,3 +1,5 @@
+import { COLORS } from "../../config/palette";
+import { withAlpha } from "../drawing/render";
 /** Classic photobooth strip: frames stacked on warm paper, with a festive footer. */
 export const FRAME_ASPECT = 4 / 3;
 
@@ -29,9 +31,9 @@ export function composeStrip(frames: HTMLCanvasElement[], date = new Date()): HT
   const ctx = canvas.getContext("2d")!;
 
   // Paper with a faint candy-cane edge
-  ctx.fillStyle = "#FBF6EC";
+  ctx.fillStyle = COLORS.paperLight;
   ctx.fillRect(0, 0, STRIP_W, h);
-  ctx.fillStyle = "rgba(161,57,66,0.12)";
+  ctx.fillStyle = withAlpha(COLORS.berry, 0.12);
   for (let y = -STRIP_W; y < h; y += 44) {
     ctx.beginPath();
     ctx.moveTo(0, y);
@@ -50,20 +52,20 @@ export function composeStrip(frames: HTMLCanvasElement[], date = new Date()): HT
   frames.forEach((f, i) => {
     const y = PAD + i * (FRAME_H + GAP);
     ctx.drawImage(f, PAD, y, FRAME_W, FRAME_H);
-    ctx.strokeStyle = "#09241B";
+    ctx.strokeStyle = COLORS.ink;
     ctx.lineWidth = 4;
     ctx.strokeRect(PAD, y, FRAME_W, FRAME_H);
   });
 
   // Footer: name, date, a little holly
   const fy = h - FOOTER + 40;
-  ctx.fillStyle = "#09241B";
+  ctx.fillStyle = COLORS.ink;
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
   ctx.font = '600 72px Caveat, "Comic Sans MS", cursive';
   ctx.fillText("MistleDraw", STRIP_W / 2, fy);
   ctx.font = '500 30px Fredoka, system-ui, sans-serif';
-  ctx.fillStyle = "#A13942";
+  ctx.fillStyle = COLORS.berry;
   const stamp = date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
   ctx.fillText(`✦ ${stamp} ✦`, STRIP_W / 2, fy + 90);
   ctx.lineWidth = 3;
@@ -72,9 +74,9 @@ export function composeStrip(frames: HTMLCanvasElement[], date = new Date()): HT
     [STRIP_W - PAD - 40, 18],
   ] as const) {
     star(ctx, x, fy + 46, r);
-    ctx.fillStyle = "#DDBB79";
+    ctx.fillStyle = COLORS.gold;
     ctx.fill();
-    ctx.strokeStyle = "#09241B";
+    ctx.strokeStyle = COLORS.ink;
     ctx.stroke();
   }
   return canvas;

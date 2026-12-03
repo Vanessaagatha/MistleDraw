@@ -1,3 +1,4 @@
+import { COLORS } from "../../config/palette";
 import { coverTransform } from "../drawing/geometry";
 import { drawStroke } from "../drawing/render";
 import type { Stroke } from "../drawing/types";
@@ -12,7 +13,7 @@ export function renderScene(
   h: number,
   { video, cameraActive, strokes, mirror }: { video: HTMLVideoElement | null; cameraActive: boolean; strokes: Stroke[]; mirror: boolean },
 ) {
-  ctx.fillStyle = "#123828";
+  ctx.fillStyle = COLORS.forestLight;
   ctx.fillRect(0, 0, w, h);
   const vw = video?.videoWidth || 16;
   const vh = video?.videoHeight || 9;

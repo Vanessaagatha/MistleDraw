@@ -1,20 +1,28 @@
 @import "tailwindcss";
 
 /* MistleDraw — a hand-drawn Christmas photobooth.
-   Paper (Warm Ivory) + ink (Midnight Forest) + Christmas Red, Champagne Gold, Frost Blue. */
-@theme {
-  --color-paper: #f5ebd8;
-  --color-paper-light: #fbf6ec;
-  --color-ink: #09241b;
-  --color-forest: #09241b;
-  --color-forest-deep: #051711;
-  --color-forest-light: #123828;
-  --color-gold: #ddbb79;
-  --color-gold-deep: #8a6526;
-  --color-ivory: #f5ebd8;
-  --color-berry: #a13942;
-  --color-berry-light: #c8505b;
-  --color-frost: #a1d4e4;
+   Warm Cream paper + Pine ink + Cranberry, Champagne Gold, Frost Blue (see src/config/palette.ts). */
+@theme static {
+  /* Keep in sync with COLORS in src/config/palette.ts (checked by tests/e2e/palette.spec.ts). */
+  --color-ink: #173b32;
+  --color-forest: #173b32;
+  --color-forest-deep: #0e2620;
+  --color-forest-light: #24503f;
+  --color-leaf: #4e8466;
+  --color-paper: #f7f1e7;
+  --color-paper-light: #fcf8f1;
+  --color-snow: #fffcf6;
+  --color-ivory: #f7f1e7;
+  --color-berry: #a6464f;
+  --color-berry-light: #c25f68;
+  --color-berry-deep: #843540;
+  --color-gold: #c6a66b;
+  --color-gold-light: #dcc395;
+  --color-gold-deep: #8a6c35;
+  --color-frost: #b8d1d5;
+  --color-frost-deep: #3d6f78;
+  --color-mint: #86c6a0;
+  --color-whatsapp: #25d366;
 
   --font-sans: "Fredoka", ui-rounded, "Nunito", system-ui, sans-serif;
   --font-display: "Fredoka", ui-rounded, system-ui, sans-serif;
@@ -70,7 +78,7 @@ body {
   .paper-soft {
     background: color-mix(in srgb, var(--color-paper-light) 92%, transparent);
     border: 1.5px solid color-mix(in srgb, var(--color-ink) 70%, transparent);
-    box-shadow: 0 8px 30px -14px rgb(9 36 27 / 0.45);
+    box-shadow: 0 8px 30px -14px color-mix(in srgb, var(--color-forest-deep) 45%, transparent);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
   }

@@ -1,4 +1,6 @@
 import { useEffect, useRef } from "react";
+import { COLORS } from "../../config/palette";
+import { withAlpha } from "../../lib/drawing/render";
 
 interface Flake {
   x: number;
@@ -64,11 +66,11 @@ export function Snowfall({ density = 1, className = "", tone = "dark" }: { densi
         ctx.fillStyle =
           tone === "light"
             ? f.frost
-              ? `rgba(120, 175, 196, ${f.alpha * 0.7})`
-              : `rgba(161, 212, 228, ${f.alpha * 0.9})`
+              ? withAlpha(COLORS.frostDeep, f.alpha * 0.5)
+              : withAlpha(COLORS.frost, f.alpha * 0.9)
             : f.frost
-              ? `rgba(161, 212, 228, ${f.alpha})`
-              : `rgba(245, 235, 216, ${f.alpha})`;
+              ? withAlpha(COLORS.frost, f.alpha)
+              : withAlpha(COLORS.paper, f.alpha);
         ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
         ctx.fill();
       }

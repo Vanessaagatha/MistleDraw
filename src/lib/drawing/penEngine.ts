@@ -1,3 +1,4 @@
+import { COLORS } from "../../config/palette";
 import { cameraToSelfie } from "./geometry";
 import type { DrawOp } from "./types";
 import type { HandFrame } from "../vision/types";
@@ -19,7 +20,7 @@ export class PenEngine {
   private pending: number[] = [];
   private lastFlush = 0;
   author: string;
-  color = "#DDBB79";
+  color: string = COLORS.gold;
   size = 18;
   enabled = true;
   private readonly emit: (op: DrawOp) => void;

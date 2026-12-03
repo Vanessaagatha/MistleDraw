@@ -1,6 +1,8 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { lazy, Suspense, useState } from "react";
+import { AlbumPage } from "./components/album/AlbumPage";
 import { BoothHome } from "./components/home/BoothHome";
+import type { NavTarget } from "./components/ui/MainNav";
 import { Curtains } from "./components/home/Curtains";
 import { useHashRoute } from "./hooks/useHashRoute";
 
@@ -21,12 +23,19 @@ export default function App() {
   const [curtain, setCurtain] = useState<"closed" | "open">("open");
 
   // "enter": close the curtains, swap scenes behind them, open again.
-  const enterBooth = () => {
+  const enterBooth = (params?: Record<string, string>) => {
     setCurtain("closed");
     setTimeout(() => {
-      navigate("booth");
+      navigate("booth", params);
       setTimeout(() => setCurtain("open"), 350);
     }, 700);
+  };
+
+  // Main navigation. The booth and "Draw Together" go through the curtains; "together" opens the invite panel.
+  const go = (to: NavTarget) => {
+    if (to === "booth") enterBooth();
+    else if (to === "together") enterBooth({ invite: "1" });
+    else navigate(to);
   };
 
   return (
@@ -35,10 +44,18 @@ export default function App() {
         <motion.div key={route} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
           {route === "booth" ? (
             <Suspense fallback={<BoothFallback />}>
-              <BoothPage onHome={() => navigate("home")} roomParam={room} clearRoomParam={() => navigate("booth")} />
+              <BoothPage
+                onHome={() => navigate("home")}
+                onAlbum={() => navigate("album")}
+                roomParam={room}
+                openInvite={params.get("invite") === "1"}
+                clearRoomParam={() => navigate("booth")}
+              />
             </Suspense>
+          ) : route === "album" ? (
+            <AlbumPage onGo={go} />
           ) : (
-            <BoothHome onEnter={enterBooth} />
+            <BoothHome onEnter={() => enterBooth()} onGo={go} />
           )}
         </motion.div>
       </AnimatePresence>

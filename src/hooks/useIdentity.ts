@@ -1,7 +1,7 @@
+import { PEOPLE_COLORS } from "../config/palette";
 import { useCallback, useState } from "react";
 
 const NAME_KEY = "mistledraw:name";
-const PEOPLE_COLORS = ["#DDBB79", "#E8737E", "#A1D4E4", "#8FD4A8", "#C9A7F0", "#F5A86B"];
 
 function randomId() {
   const bytes = crypto.getRandomValues(new Uint8Array(6));

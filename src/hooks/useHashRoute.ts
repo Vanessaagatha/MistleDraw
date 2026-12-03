@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-export type Route = "home" | "booth";
+export type Route = "home" | "booth" | "album";
 
 interface Location {
   route: Route;
@@ -11,10 +11,11 @@ function read(): Location {
   const raw = window.location.hash.replace(/^#\/?/, "");
   const [path, query = ""] = raw.split("?");
   // "studio" is the old name of the booth: keep old invite links working.
-  return { route: path === "booth" || path === "studio" ? "booth" : "home", params: new URLSearchParams(query) };
+  const route: Route = path === "booth" || path === "studio" ? "booth" : path === "album" ? "album" : "home";
+  return { route, params: new URLSearchParams(query) };
 }
 
-/** Tiny hash router (#/ and #/booth?room=…): two screens don't need a routing library. */
+/** Tiny hash router (#/, #/booth?room=…, #/album): a few screens don't need a routing library. */
 export function useHashRoute() {
   const [loc, setLoc] = useState<Location>(read);
 
@@ -26,7 +27,7 @@ export function useHashRoute() {
 
   const navigate = useCallback((to: Route, params?: Record<string, string>) => {
     const q = params ? `?${new URLSearchParams(params)}` : "";
-    window.location.hash = to === "booth" ? `/booth${q}` : "/";
+    window.location.hash = to === "home" ? "/" : `/${to}${q}`;
   }, []);
 
   return { route: loc.route, params: loc.params, navigate };

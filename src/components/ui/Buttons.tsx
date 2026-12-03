@@ -8,7 +8,7 @@ export function PrimaryButton({ children, className = "", ...props }: ComponentP
       whileHover={{ y: -2 }}
       whileTap={{ y: 1, scale: 0.98 }}
       transition={{ type: "spring", stiffness: 500, damping: 25 }}
-      className={`focus-ring inline-flex items-center justify-center gap-2 rounded-full border-2 border-ink bg-berry px-6 py-3 text-base font-semibold text-paper-light shadow-[3px_3px_0_#09241B] transition-shadow hover:shadow-[4px_5px_0_#09241B] disabled:pointer-events-none disabled:opacity-45 ${className}`}
+      className={`focus-ring inline-flex items-center justify-center gap-2 rounded-full border-2 border-ink bg-berry px-6 py-3 text-base font-semibold text-paper-light shadow-[3px_3px_0_var(--color-ink)] transition-shadow hover:shadow-[4px_5px_0_var(--color-ink)] disabled:pointer-events-none disabled:opacity-45 ${className}`}
       {...props}
     >
       {children}

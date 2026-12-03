@@ -53,7 +53,7 @@ export function InvitePanel({
             Invite up to 5 friends with a link. Everyone draws on their own camera and sees each other's strokes live.
           </p>
           <p className="flex items-start gap-2 rounded-2xl bg-ink/5 px-3.5 py-3 text-xs leading-relaxed text-ink/80">
-            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-[#2f7f99]" />
+            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-frost-deep" />
             Only strokes, cursor positions and your name are shared — never your camera video.
           </p>
           <NameField value={name} onChange={onName} autoFocus />
@@ -99,7 +99,7 @@ export function InvitePanel({
             href={`https://wa.me/?text=${encodeURIComponent(`Come draw Christmas magic with me on MistleDraw ✨ ${link}`)}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="focus-ring flex w-full items-center justify-center gap-2 rounded-full bg-[#25d366] px-5 py-3 text-sm font-semibold text-white hover:brightness-95"
+            className="focus-ring flex w-full items-center justify-center gap-2 rounded-full bg-[var(--color-whatsapp)] px-5 py-3 text-sm font-semibold text-white hover:brightness-95"
           >
             <MessageCircle className="size-4" /> Share on WhatsApp
           </a>
@@ -120,7 +120,7 @@ export function InvitePanel({
               </li>
             ))}
           </ul>
-          <SecondaryButton onClick={onLeave} className="mt-5 w-full !border-[#A13942]/60 !text-berry hover:!border-[#E8737E]">
+          <SecondaryButton onClick={onLeave} className="mt-5 w-full !border-berry/60 !text-berry hover:!border-berry-light">
             <LogOut className="size-4" /> {collab.role === "host" ? "End session for everyone" : `Leave ${host?.name ?? "the"}'s canvas`}
           </SecondaryButton>
         </div>

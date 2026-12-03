@@ -8,7 +8,7 @@ export function GestureCoach({ gesture, status }: { gesture: Gesture; status: Tr
   const lifted = tracking && gesture !== "point";
   const chip = (active: boolean) =>
     `flex items-center gap-1.5 rounded-full px-3 py-1.5 transition-all duration-300 ${
-      active ? "bg-berry text-paper-light shadow-[0_0_18px_-2px_rgba(200,80,91,0.8)]" : "text-ink/70"
+      active ? "bg-berry text-paper-light shadow-[0_0_18px_-2px_color-mix(in_srgb,var(--color-berry-light)_80%,transparent)]" : "text-ink/70"
     }`;
   return (
     <div className="paper-soft flex items-center gap-1 rounded-full p-1 text-xs font-medium sm:text-sm" aria-label="Gesture guide" data-testid="gesture-coach">

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, CameraOff, Hand, Settings2, UserPlus } from "lucide-react";
+import { ArrowLeft, CameraOff, Hand, Images, Settings2, UserPlus } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { INKS, type InkId } from "../../config/palette";
 import { cameraAlreadyGranted, useCamera } from "../../hooks/useCamera";
@@ -33,11 +33,16 @@ import { ShotTiles } from "./ShotTiles";
 
 export function BoothPage({
   onHome,
+  onAlbum,
   roomParam,
+  openInvite = false,
   clearRoomParam,
 }: {
   onHome: () => void;
+  onAlbum: () => void;
   roomParam: string | null;
+  /** Arrived from "Draw Together" in the main navigation: open the invite panel straight away. */
+  openInvite?: boolean;
   clearRoomParam: () => void;
 }) {
   // ---- camera + tracking
@@ -62,7 +67,7 @@ export function BoothPage({
     setShotCountState(n);
     saveShotCount(n);
   };
-  const color = INKS.find((i) => i.id === ink)?.color ?? "#DDBB79";
+  const color = INKS.find((i) => i.id === ink)?.color ?? INKS[0].color;
   const size = 14;
 
   useDrawingEngine({
@@ -148,7 +153,11 @@ export function BoothPage({
 
   // ---- dialogs + collaboration flow
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [inviteOpen, setInviteOpen] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(openInvite && !roomParam);
+  // Drop "?invite=1" from the address once used, so a reload doesn't reopen the panel.
+  useEffect(() => {
+    if (openInvite && !roomParam) clearRoomParam();
+  }, [openInvite, roomParam, clearRoomParam]);
   const [confirmClear, setConfirmClear] = useState(false);
   const [joinDismissed, setJoinDismissed] = useState(false);
   const joinOpen = !!roomParam && !joinDismissed && collab.status !== "joined" && collab.status !== "ended";
@@ -192,11 +201,17 @@ export function BoothPage({
       <div className="relative z-10 mx-auto flex min-h-full max-w-6xl flex-col px-3 pb-4 pt-3 sm:px-6 sm:pt-5">
         {/* Header */}
         <header className="grid grid-cols-[auto_1fr_auto] items-center gap-2">
-          <SecondaryButton onClick={onHome} className="!px-3.5 !py-2" aria-label="Back to home">
-            <ArrowLeft className="size-4" /> <span className="hidden sm:inline">Back</span>
-          </SecondaryButton>
-          <h1 className="flex items-center justify-center gap-2 text-center text-2xl font-semibold text-berry sm:text-4xl">
-            Strike a Pose <StarMark size={26} />
+          {/* Compact navigation inside the booth: home and album, out of the way of the camera. */}
+          <nav aria-label="Main" className="flex items-center gap-1.5 sm:gap-2">
+            <SecondaryButton onClick={onHome} className="!px-3.5 !py-2" aria-label="Back to home">
+              <ArrowLeft className="size-4" /> <span className="hidden sm:inline">Home</span>
+            </SecondaryButton>
+            <IconButton label="My Album" onClick={onAlbum}>
+              <Images className="size-5" />
+            </IconButton>
+          </nav>
+          <h1 className="flex items-center justify-center gap-2 whitespace-nowrap text-center text-xl font-semibold text-berry min-[420px]:text-2xl sm:text-4xl">
+            Strike a Pose <span className="hidden min-[420px]:inline-flex"><StarMark size={26} /></span>
           </h1>
           <div className="flex items-center justify-end gap-1.5 sm:gap-2">
             {inRoom && <ParticipantStack participants={collab.participants} onClick={() => setInviteOpen(true)} />}
@@ -217,7 +232,7 @@ export function BoothPage({
         {/* Camera frame + shot tiles */}
         <main className="flex flex-1 flex-col items-center justify-center gap-3 py-3 lg:flex-row lg:gap-6">
           <div
-            className="relative aspect-[4/3] w-full overflow-hidden rounded-[28px] border-[3px] border-ink bg-forest shadow-[6px_6px_0_#09241B]"
+            className="relative aspect-[4/3] w-full overflow-hidden rounded-[28px] border-[3px] border-ink bg-forest shadow-[6px_6px_0_var(--color-ink)]"
             style={{ maxWidth: "min(100%, calc((100dvh - 15.5rem) * 4 / 3))" }}
             data-testid="booth-frame"
           >
@@ -276,7 +291,7 @@ export function BoothPage({
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.6 }}
                   transition={{ duration: 0.3 }}
-                  className="pointer-events-none absolute inset-0 z-30 grid place-items-center text-[9rem] font-semibold leading-none text-paper-light [text-shadow:4px_4px_0_#A13942,0_0_30px_rgba(0,0,0,0.4)]"
+                  className="pointer-events-none absolute inset-0 z-30 grid place-items-center text-[9rem] font-semibold leading-none text-paper-light [text-shadow:4px_4px_0_var(--color-berry),0_0_30px_rgba(0,0,0,0.4)]"
                   data-testid="countdown"
                 >
                   {shoot.count}
@@ -288,7 +303,7 @@ export function BoothPage({
                   initial={{ opacity: 0, scale: 0.6, rotate: -8 }}
                   animate={{ opacity: 1, scale: 1, rotate: -4 }}
                   exit={{ opacity: 0 }}
-                  className="hand pointer-events-none absolute inset-0 z-30 grid place-items-center text-8xl font-bold text-paper-light [text-shadow:4px_4px_0_#A13942]"
+                  className="hand pointer-events-none absolute inset-0 z-30 grid place-items-center text-8xl font-bold text-paper-light [text-shadow:4px_4px_0_var(--color-berry)]"
                 >
                   Pose!
                 </motion.div>

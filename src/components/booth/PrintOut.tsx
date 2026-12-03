@@ -1,3 +1,4 @@
+import { COLORS } from "../../config/palette";
 import { AnimatePresence, motion } from "framer-motion";
 import { Download, RotateCcw, Share2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -63,10 +64,10 @@ export function PrintOut({
             {/* Printer + strip */}
             <div className="flex flex-col items-center">
               <svg viewBox="0 0 300 70" className="relative z-10 w-[17rem]" aria-hidden>
-                <rect x="4" y="4" width="292" height="52" rx="12" fill="#FBF6EC" stroke="#09241B" strokeWidth="3" />
-                <rect x="58" y="40" width="184" height="8" rx="4" fill="#09241B" />
-                <circle cx="30" cy="24" r="7" fill={strip ? "#6FBF8E" : "#C8505B"} stroke="#09241B" strokeWidth="2" className={strip ? "" : "animate-twinkle"} />
-                <text x="150" y="31" textAnchor="middle" fill="#09241B" style={{ font: "600 22px Caveat, cursive" }}>
+                <rect x="4" y="4" width="292" height="52" rx="12" fill={COLORS.paperLight} stroke={COLORS.ink} strokeWidth="3" />
+                <rect x="58" y="40" width="184" height="8" rx="4" fill={COLORS.ink} />
+                <circle cx="30" cy="24" r="7" fill={strip ? COLORS.mint : COLORS.berryLight} stroke={COLORS.ink} strokeWidth="2" className={strip ? "" : "animate-twinkle"} />
+                <text x="150" y="31" textAnchor="middle" fill={COLORS.ink} style={{ font: "600 22px Caveat, cursive" }}>
                   {strip ? "fresh from the booth!" : "printing…"}
                 </text>
               </svg>
@@ -81,7 +82,7 @@ export function PrintOut({
                     animate={{ y: ["-100%", "-62%", "-58%", "-20%", "-16%", "0%"] }}
                     transition={{ duration: 2.6, times: [0, 0.3, 0.4, 0.7, 0.8, 1], ease: "easeInOut" }}
                     onAnimationComplete={() => setDevelopedUrl(strip.url)}
-                    className="block w-full border-2 border-ink shadow-[4px_4px_0_#09241B]"
+                    className="block w-full border-2 border-ink shadow-[4px_4px_0_var(--color-ink)]"
                     style={{
                       filter: developed ? "none" : "sepia(0.85) saturate(0.4) brightness(1.25) contrast(0.8) blur(0.6px)",
                       transition: "filter 2.4s ease",

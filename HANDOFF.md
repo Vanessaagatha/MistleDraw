@@ -10,6 +10,7 @@ It describes what exists, how the code is organised, and the rules to keep.
 **MistleDraw — "Draw Your Christmas Magic."** A Christmas photobooth web app. You step into a hand-drawn booth, your webcam shows you, and you **draw in the air with your index finger** (hand tracking in the browser). You take **3 or 4 photos** with a timer; they become a **photo strip** (with your drawings in every frame) that "prints" out of a slot. Friends can join with an invite link and **draw together live**.
 
 - Repo: https://github.com/Vanessaagatha/MistleDraw (branch `main`, auto-deploys to Vercel)
+- **In progress:** the memory-platform roadmap (albums, accounts, cloud, sharing), phase by phase on branch `feature/memory-platform`. Merge to `main` only after approval. Phase 1 (tests in repo, palette, navigation) is done.
 - Hosting: Vercel (project `mistledraw`, Hobby). No backend, no database, no accounts, no paid APIs.
 - Everything camera-related runs **locally in the browser**. Video is never uploaded or sent to friends.
 
@@ -31,6 +32,7 @@ No router library (tiny hash router). No state library. No backend.
 
 ## 3. User flow
 
+0. **Main navigation** (home and album): Home · Enter the Booth · My Album · Draw Together. A pill bar at the top on wide screens, a tab bar at the bottom on phones (`components/ui/MainNav.tsx`). Inside the booth a compact nav: Home + My Album. Sign in comes in Phase 3.
 1. **Home (`#/`)**: an original hand-drawn Christmas photobooth SVG draws itself line by line (sign "MISTLEDRAW", lights, snow, red curtain, stool, mirror, wreath, candy cane, hot cocoa). The "featured strips" window shows the user's last 5 strips (thumbnails in localStorage). Footer: How it works / Draw together / Privacy (info sheet dialog).
 2. Click **enter** → red velvet curtains close and open → **Booth (`#/booth`)**.
 3. **Booth: "Strike a Pose"**: camera in an inked rounded frame on candy-cane wallpaper.
@@ -38,7 +40,8 @@ No router library (tiny hash router). No state library. No backend.
    - Ink colours (5), undo (button + Ctrl/Cmd+Z), clear (with confirmation), mirror toggle, camera toggle, settings (webcam choice, steadiness, hand-skeleton overlay, live fps/ms/GPU-CPU).
    - **Shots 3 | 4** switch (remembered in localStorage) + frame tiles. **Timer Off / 3s / 5s / 10s.** Red **shutter** starts the session: per shot countdown → "Pose!" → flash → thumbnail fills the tile → "Next pose!".
    - **Print-out**: the strip slides out of a doodle printer slot and develops from sepia to colour. Actions: **Download** (JPEG), **Share** (Web Share API, phones), **Take another**, Back.
-4. **Draw together**: "Draw together" → name → "Create invite link" → share link (`#/booth?room=mistle-xxxxxxxx`, copy or WhatsApp). Up to 6 people. Everyone draws on their own camera; strokes and named cursors sync live. Join/leave/clear toasts; the host can end the session. Old links `#/studio?room=…` still work.
+4. **My Album (`#/album`)**: titled "My Christmas Memories". Today it shows the small strip previews this browser keeps (localStorage), with an honest note that full-size albums are coming. Empty state links into the booth.
+5. **Draw together**: "Draw together" → name → "Create invite link" → share link (`#/booth?room=mistle-xxxxxxxx`, copy or WhatsApp). Up to 6 people. Everyone draws on their own camera; strokes and named cursors sync live. Join/leave/clear toasts; the host can end the session. Old links `#/studio?room=…` still work. The nav's **Draw Together** opens `#/booth?invite=1`, which opens the invite panel (the param is dropped after use).
 
 ## 4. Architecture
 
@@ -82,9 +85,9 @@ Star topology: the host relays. Guest→host: `hello`, `op`, `presence`, `presen
 scripts/prepare-mediapipe.mjs   runs before dev/build: copies MediaPipe WASM to public/mediapipe/wasm,
                                 downloads hand_landmarker.task to public/models (both git-ignored)
 src/
-  App.tsx                       routes (#/ home, #/booth?room=), curtain transition, lazy-loads the booth
+  App.tsx                       routes (#/ home, #/booth?room=|invite=1, #/album), curtain transition, main-nav targets, lazy-loads the booth
   index.css                     theme tokens (@theme), .paper / .paper-soft / .booth-stripes / .hand, doodle draw-in CSS
-  config/  vision.ts (model paths, thresholds, smoothing presets) · palette.ts (INKS) · booth.ts (TIMERS, SHOT_COUNTS)
+  config/  vision.ts (model paths, thresholds, smoothing presets) · palette.ts (COLORS, INKS, PEOPLE_COLORS) · booth.ts (TIMERS, SHOT_COUNTS)
   lib/vision/   handTracker.ts (load + detect, monotonic timestamps) · gestures.ts · oneEuroFilter.ts · types.ts
   lib/drawing/  types.ts · strokeStore.ts · penEngine.ts · geometry.ts · render.ts (glow stroke)
   lib/booth/    scene.ts (renderScene: camera + strokes into any canvas; downloadBlob) · strip.ts (composeStrip, thumbnail)
@@ -93,19 +96,21 @@ src/
   hooks/        useCamera · useHandTracking · useDrawingEngine · useShootSession · useCollab · useIdentity · useToasts · useHashRoute
   components/
     home/       BoothHome · DoodleBooth (the SVG) · InfoSheet · Curtains
+    album/      AlbumPage (#/album)
     booth/      BoothPage (main screen) · BoothControls · ShotTiles · PrintOut
     studio/     Stage (video + 2 canvases) · GestureCoach · TrackingStatus · SettingsPanel · InvitePanel · JoinDialog
                 Participants · Dialog · Toasts · StudioMessage (camera/model messages)
     effects/    Snowfall (tone "light" | "dark")
-    ui/         Buttons (PrimaryButton, SecondaryButton, IconButton) · Logo (StarMark)
+    ui/         Buttons (PrimaryButton, SecondaryButton, IconButton) · Logo (StarMark) · MainNav
 ```
 
 ## 6. Design system
 
 - **Look:** a hand-drawn Christmas photobooth: warm paper, inked outlines, small offset "sticker" shadows, candy-cane stripes, doodles. Playful but tidy. **Avoid** generic dashboards, piles of cards, and gradients.
-- **Colours** (Tailwind tokens):
-  - `paper` #F5EBD8 (Warm Ivory) · `paper-light` #FBF6EC · `ink`/`forest` #09241B (Midnight Forest)
-  - `berry` #A13942 (Christmas Red, primary) · `berry-light` #C8505B · `gold` #DDBB79 · `gold-deep` #8A6526 · `frost` #A1D4E4
+- **Colours:** one source, `src/config/palette.ts` (`COLORS`), mirrored as `--color-*` tokens in `src/index.css` (`@theme`). The test `tests/e2e/palette.spec.ts` fails if they drift. **Never hard-code a hex in components or lib**: canvas/SVG code uses `COLORS.x`, classes use `bg-ink`, `text-berry`, `shadow-[3px_3px_0_var(--color-ink)]` etc.
+  - Brand: Pine `ink`/`forest` #173B32 · Warm Cream `paper` #F7F1E7 · Cranberry `berry` #A6464F · Champagne Gold `gold` #C6A66B · Frost Blue `frost` #B8D1D5
+  - Shades: `forest-deep` #0E2620 · `forest-light` #24503F · `leaf` #4E8466 · `paper-light` #FCF8F1 · `snow` #FFFCF6 · `berry-light` #C25F68 · `berry-deep` #843540 · `gold-light` #DCC395 · `gold-deep` #8A6C35 · `frost-deep` #3D6F78 · `mint` #86C6A0 (status green)
+  - Exceptions: `PEOPLE_COLORS` (name tags) and the WhatsApp brand green, both in palette.ts.
 - **Fonts:** Fredoka (UI and headings), Caveat (handwritten notes, `.hand`). Loaded from Google Fonts in `index.html`.
 - **Surfaces:** `.paper` (inked border + offset shadow), `.paper-soft` (light, for overlays). Primary button = red fill + ink border + offset shadow.
 - **Ink:** glowing light trails: outer glow + bright core (`lib/drawing/render.ts`).
@@ -121,7 +126,8 @@ src/
 6. **TypeScript 7 with `erasableSyntaxOnly`:** no `constructor(private x)` and no `enum`.
 7. **No unnecessary libraries.** No backend/database unless explicitly decided.
 8. **Every user-facing state has an error message and a way out:** camera blocked, no camera, camera busy or unplugged, insecure page, model download failure (retry), hand lost, invalid invite link, host left.
-9. After changes: `npm run typecheck`, `npm run lint`, `npm run build` must pass.
+9. After changes: `npm run typecheck`, `npm run lint`, `npm run build` and `npm run test:e2e` must pass.
+10. Colours only from `src/config/palette.ts` / the CSS tokens (see section 6).
 
 ## 8. Run, build, deploy
 
@@ -130,14 +136,20 @@ npm install
 npm run dev        # http://localhost:5173 (needs https or localhost for the camera)
 npm run build      # typecheck + production build into dist/
 npm run lint
+npm run test:e2e   # Playwright end-to-end tests (see section 9)
 ```
 Vercel: import the repo; Vite defaults (build `npm run build`, output `dist`). No env vars needed. Pushing to `main` redeploys.
 
-## 9. How it was tested
+## 9. Tests
 
-- Automated browser tests (Playwright + real Chromium) fed a **fake webcam video made from MediaPipe's own hand test photos** (`pointing_up.jpg`, `victory.jpg`), so detection, drawing, strips and errors run for real. Collaboration was tested with two browser windows and a **local** PeerJS server.
-- 33 end-to-end checks pass (home, enter, draw, undo/clear, 3- and 4-shot strips, download, camera cleanup, all error states, draw together, phone layout).
-- **Not yet verified:** a live hand on a real webcam (lighting, angles), the public PeerJS cloud server, real-world networks (strict NATs), Safari/iOS, and the Share button on real phones.
+`npm run test:e2e` runs Playwright (`playwright.config.ts`, specs in `tests/e2e/`). It:
+- builds the fake webcam videos once (`tests/fixtures/build-videos.mjs` → `tests/fixtures/video/*.y4m`, git-ignored) from MediaPipe's own hand photos (`pointing_up.jpg`, `victory.jpg`), drawn in a browser canvas, so no ffmpeg is needed. Needs internet the first time.
+- builds the app with `.env.e2e` (`npm run build:e2e` → `dist-e2e/`), which points collaboration at a **local PeerJS server** (`tests/peer-server.mjs`, port 9000), and serves it on port 4180.
+- runs full Chromium (`channel: "chromium"`, needed for the camera-permission tests) with a fake camera, so real MediaPipe detection, drawing, strips and errors are exercised.
+
+Specs: home, nav, palette, tracking, drawing, strip (3/4 shots, download), camera cleanup, model error, permission denied, no camera, collab (two browsers), mobile.
+
+**Not covered:** a live hand on a real webcam (lighting, angles), the public PeerJS cloud server, real-world networks (strict NATs), Safari/iOS, and the Share button on real phones.
 
 ## 10. Known limitations
 

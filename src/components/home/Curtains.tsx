@@ -11,7 +11,7 @@ export function Curtains({ state }: { state: "closed" | "open" }) {
       className={`absolute inset-y-0 w-1/2 border-ink ${side === "left" ? "left-0 border-r-[3px]" : "right-0 border-l-[3px]"}`}
       style={{
         background:
-          "repeating-linear-gradient(90deg, #A13942 0 28px, #8c2f38 28px 34px, #b3454f 34px 60px, #8c2f38 60px 64px)",
+          "repeating-linear-gradient(90deg, var(--color-berry) 0 28px, var(--color-berry-deep) 28px 34px, var(--color-berry-light) 34px 60px, var(--color-berry-deep) 60px 64px)",
         boxShadow: "inset 0 -40px 60px rgba(0,0,0,0.25)",
       }}
     />

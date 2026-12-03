@@ -1,3 +1,4 @@
+import { COLORS } from "../../config/palette";
 import Peer, { type DataConnection, type PeerOptions } from "peerjs";
 import { StrokeStore } from "../drawing/strokeStore";
 import type { DrawOp } from "../drawing/types";
@@ -95,7 +96,7 @@ export class CollabRoom {
   }
 
   colorOf(id: string) {
-    return this.participants.find((p) => p.id === id)?.color ?? "#F5EBD8";
+    return this.participants.find((p) => p.id === id)?.color ?? COLORS.paper;
   }
 
   // ------------------------------------------------------------------ host

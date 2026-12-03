@@ -29,7 +29,7 @@ export function JoinDialog({
       <div className="mt-3 space-y-5">
         <p className="text-sm leading-relaxed text-ink/80">A friend wants to draw Christmas magic with you. Pick a name they'll see next to your brush.</p>
         <p className="flex items-start gap-2 rounded-2xl bg-ink/5 px-3.5 py-3 text-xs leading-relaxed text-ink/80">
-          <ShieldCheck className="mt-0.5 size-4 shrink-0 text-[#2f7f99]" />
+          <ShieldCheck className="mt-0.5 size-4 shrink-0 text-frost-deep" />
           Your camera stays private. Only strokes and your cursor are shared.
         </p>
         <NameField value={name} onChange={onName} autoFocus />

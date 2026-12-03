@@ -16,9 +16,9 @@ const DOT: Record<Tone, string> = {
   idle: "bg-ink/30",
   busy: "bg-gold animate-pulse",
   search: "bg-frost animate-pulse",
-  good: "bg-[#6FBF8E] shadow-[0_0_10px_#6FBF8E]",
+  good: "bg-mint shadow-[0_0_10px_var(--color-mint)]",
   warn: "bg-gold",
-  bad: "bg-berry shadow-[0_0_10px_#A13942]",
+  bad: "bg-berry shadow-[0_0_10px_var(--color-berry)]",
 };
 
 function describeStatus(

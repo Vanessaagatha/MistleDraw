@@ -1,7 +1,8 @@
+import { COLORS } from "../../config/palette";
 export function StarMark({ size = 24 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden>
-      <path d="M16 2.5l3.4 8.2 8.8.8-6.7 5.9 2 8.6L16 21.4 8.5 26l2-8.6L3.8 11.5l8.8-.8z" fill="#DDBB79" stroke="#09241B" strokeWidth="1.6" strokeLinejoin="round" />
+      <path d="M16 2.5l3.4 8.2 8.8.8-6.7 5.9 2 8.6L16 21.4 8.5 26l2-8.6L3.8 11.5l8.8-.8z" fill={COLORS.gold} stroke={COLORS.ink} strokeWidth="1.6" strokeLinejoin="round" />
     </svg>
   );
 }

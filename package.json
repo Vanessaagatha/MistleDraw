@@ -11,7 +11,10 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "typecheck": "tsc -b",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:e2e": "node scripts/prepare-mediapipe.mjs && vite build --mode e2e --outDir dist-e2e --emptyOutDir",
+    "test:e2e": "playwright test",
+    "test:videos": "node tests/fixtures/build-videos.mjs"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.2.3",
@@ -22,15 +25,17 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.63.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "oxlint": "^1.94.0",
+    "peer": "1.0.2",
     "tailwindcss": "^4.3.5",
     "typescript": "~7.0.2",
     "vite": "^8.4.0"
   },
-  "description": "MistleDraw — draw your Christmas magic in the air with hand tracking."
+  "description": "MistleDraw \u2014 draw your Christmas magic in the air with hand tracking."
 }

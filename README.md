@@ -8,6 +8,12 @@ MistleDraw is a Christmas-themed web app where you draw in the air with your han
 
 ## Features
 
+**Navigation**
+- Home · Enter the Booth · My Album · Draw Together: a pill bar on wide screens, a tab bar on phones, and a compact Home/Album nav inside the booth
+
+**My Album**
+- "My Christmas Memories": previews of your latest strips kept in this browser (full-size albums are coming)
+
 **The doodle booth (home)**
 - An original hand-drawn Christmas photobooth that draws itself line by line when the site loads (sign, lights, snow, curtain, stool, mirror, wreath, candy cane, hot cocoa)
 - Press **enter**: red velvet curtains close and open into the booth
@@ -33,9 +39,6 @@ MistleDraw is a Christmas-themed web app where you draw in the air with your han
 - Handles: permission denied, no camera, camera busy or unplugged, insecure page, unsupported browser, model download failure (retry), hand leaving the frame, invalid or expired invite links, host leaving
 - The camera always stops when you leave the studio, turn it off, or close the tab
 
-**Landing page**
-- Animated hero (Christmas lights, snowfall, an air-drawn tree), how it works, gestures, sharing features; responsive, reduced-motion aware
-
 ## Requirements
 
 - **Node.js 20.19+ or 22.12+** (required by Vite 8)
@@ -49,7 +52,7 @@ npm install
 npm run dev
 ```
 
-Open the URL Vite prints (usually http://localhost:5173), click **Start Drawing**, and allow the camera.
+Open the URL Vite prints (usually http://localhost:5173), press **enter** on the booth, and allow the camera.
 
 Before starting, `npm run dev` and `npm run build` run `scripts/prepare-mediapipe.mjs`, which:
 1. copies MediaPipe's WebAssembly runtime from `node_modules` into `public/mediapipe/wasm/`, and
@@ -66,6 +69,21 @@ Both folders are generated and git-ignored. If the model can't be downloaded at 
 | `npm run preview` | Serve the production build locally |
 | `npm run typecheck` | TypeScript only |
 | `npm run lint` | Lint with oxlint |
+| `npm run test:e2e` | End-to-end tests (Playwright, fake webcam video, local PeerJS server) |
+| `npm run test:videos` | Build the fake webcam videos only |
+
+### Tests
+
+```bash
+npx playwright install chromium   # once, if Chromium isn't installed yet
+npm run test:e2e
+```
+
+The first run downloads two MediaPipe hand photos and turns them into fake webcam videos (`tests/fixtures/video/`). The tests build the app into `dist-e2e/`, start a local PeerJS server for the "draw together" tests, and drive full Chromium.
+
+### Colours
+
+All colours live in `src/config/palette.ts` and the matching `--color-*` tokens in `src/index.css`: Pine #173B32, Warm Cream #F7F1E7, Cranberry #A6464F, Champagne Gold #C6A66B, Frost Blue #B8D1D5.
 
 ## Deploy to Vercel
 
@@ -126,11 +144,12 @@ src/
   hooks/         useCamera · useHandTracking · useDrawingEngine · useShootSession · useCollab · useIdentity · useToasts · useHashRoute
   components/
     home/        BoothHome · DoodleBooth · InfoSheet · Curtains
+    album/       AlbumPage
     booth/       BoothPage · BoothControls · ShotTiles · PrintOut
     studio/      Stage · GestureCoach · TrackingStatus · SettingsPanel · InvitePanel · JoinDialog · Participants · Dialog · Toasts · StudioMessage
     effects/     Snowfall
-    ui/          Buttons · Logo
-  App.tsx        hash routes: #/ and #/booth?room=…  (#/studio still works; the booth is lazy-loaded)
+    ui/          Buttons · Logo · MainNav
+  App.tsx        hash routes: #/, #/booth?room=…, #/album  (#/studio still works; the booth is lazy-loaded)
 ```
 
 ## Privacy

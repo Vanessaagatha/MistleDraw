@@ -68,7 +68,7 @@ export function BoothControls(props: {
           <button
             onClick={props.onCancel}
             aria-label="Stop the photo session"
-            className="focus-ring grid size-[4.5rem] place-items-center rounded-full border-[3px] border-ink bg-paper-light text-ink shadow-[3px_3px_0_#09241B] sm:size-20"
+            className="focus-ring grid size-[4.5rem] place-items-center rounded-full border-[3px] border-ink bg-paper-light text-ink shadow-[3px_3px_0_var(--color-ink)] sm:size-20"
           >
             <X className="size-7" />
           </button>
@@ -78,7 +78,7 @@ export function BoothControls(props: {
             disabled={!props.canShoot}
             aria-label="Take a photo strip"
             data-testid="shutter"
-            className="focus-ring group grid size-[4.5rem] place-items-center rounded-full border-[3px] border-ink bg-paper-light shadow-[3px_3px_0_#09241B] transition hover:-translate-y-0.5 disabled:opacity-45 sm:size-20"
+            className="focus-ring group grid size-[4.5rem] place-items-center rounded-full border-[3px] border-ink bg-paper-light shadow-[3px_3px_0_var(--color-ink)] transition hover:-translate-y-0.5 disabled:opacity-45 sm:size-20"
           >
             <span className="block size-12 rounded-full border-2 border-ink bg-berry transition group-hover:scale-105 group-active:scale-90 sm:size-14" />
           </button>

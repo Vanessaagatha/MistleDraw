@@ -85,7 +85,7 @@ export function StudioMessage({
       transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
       className="paper-soft pointer-events-auto mx-4 w-full max-w-md rounded-3xl p-8 text-center"
     >
-      <span className="mx-auto grid size-14 place-items-center rounded-full border border-ink text-berry shadow-[0_0_30px_-8px_rgba(221,187,121,0.8)]">
+      <span className="mx-auto grid size-14 place-items-center rounded-full border border-ink text-berry shadow-[0_0_30px_-8px_color-mix(in_srgb,var(--color-gold)_80%,transparent)]">
         <Icon className={`size-6 ${c.spinning ? "animate-spin" : ""}`} strokeWidth={1.6} />
       </span>
       <h2 className="mt-5  text-3xl font-semibold">{c.title}</h2>

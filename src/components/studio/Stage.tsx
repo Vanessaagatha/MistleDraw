@@ -1,3 +1,4 @@
+import { COLORS } from "../../config/palette";
 import { HandLandmarker } from "@mediapipe/tasks-vision";
 import { useEffect, useRef, type RefObject } from "react";
 import type { CollabRoom } from "../../lib/collab/room";
@@ -96,7 +97,7 @@ export function Stage({
         life: 0,
         max: 0.45 + Math.random() * 0.55,
         size: 0.8 + Math.random() * 1.8,
-        color: Math.random() < 0.55 ? c : Math.random() < 0.5 ? "#F5EBD8" : "#DDBB79",
+        color: Math.random() < 0.55 ? c : Math.random() < 0.5 ? COLORS.paper : COLORS.gold,
       });
     };
 
@@ -149,7 +150,7 @@ export function Stage({
           lctx.fill();
           const name = room.nameOf(id);
           const tw = lctx.measureText(name).width;
-          lctx.fillStyle = withAlpha("#051711", 0.78);
+          lctx.fillStyle = withAlpha(COLORS.forestDeep, 0.78);
           lctx.beginPath();
           lctx.roundRect(pos.x + 12, pos.y - 22, tw + 16, 22, 11);
           lctx.fill();
@@ -163,7 +164,7 @@ export function Stage({
       if (skel && frame.landmarks) {
         const lm = frame.landmarks;
         const at = (i: number) => toStage(t, cameraToSelfie(lm[i].x), lm[i].y, m);
-        lctx.strokeStyle = "rgba(161, 212, 228, 0.7)";
+        lctx.strokeStyle = withAlpha(COLORS.frost, 0.7);
         lctx.lineWidth = 1.5;
         for (const { start, end } of CONNECTIONS) {
           const a = at(start);
@@ -173,7 +174,7 @@ export function Stage({
           lctx.lineTo(b.x, b.y);
           lctx.stroke();
         }
-        lctx.fillStyle = "rgba(245, 235, 216, 0.9)";
+        lctx.fillStyle = withAlpha(COLORS.paper, 0.9);
         for (let i = 0; i < lm.length; i++) {
           const p = at(i);
           lctx.beginPath();
@@ -202,7 +203,7 @@ export function Stage({
           lctx.beginPath();
           lctx.arc(p.x, p.y, r, 0, Math.PI * 2);
           lctx.fill();
-          lctx.fillStyle = withAlpha("#FFFBF2", alpha);
+          lctx.fillStyle = withAlpha(COLORS.snow, alpha);
           lctx.beginPath();
           lctx.arc(p.x, p.y, Math.max(2, r * 0.38), 0, Math.PI * 2);
           lctx.fill();
@@ -255,7 +256,7 @@ export function Stage({
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            "radial-gradient(ellipse at center, rgba(9,36,27,0) 45%, rgba(5,23,17,0.6) 100%), linear-gradient(to bottom, rgba(5,23,17,0.35), rgba(5,23,17,0) 22%, rgba(5,23,17,0) 70%, rgba(5,23,17,0.55))",
+            `radial-gradient(ellipse at center, ${withAlpha(COLORS.forestDeep, 0)} 45%, ${withAlpha(COLORS.forestDeep, 0.6)} 100%), linear-gradient(to bottom, ${withAlpha(COLORS.forestDeep, 0.35)}, ${withAlpha(COLORS.forestDeep, 0)} 22%, ${withAlpha(COLORS.forestDeep, 0)} 70%, ${withAlpha(COLORS.forestDeep, 0.55)})`,
         }}
       />
       <canvas ref={inkRef} aria-hidden className="absolute inset-0 h-full w-full" />

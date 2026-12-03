@@ -15,7 +15,7 @@ export function Toasts({ toasts }: { toasts: Toast[] }) {
             className="paper-soft rounded-full px-4 py-2 text-sm"
             data-testid="toast"
           >
-            <span className={t.tone === "good" ? "text-[#8FD4A8]" : t.tone === "warn" ? "text-berry" : "text-ink"}>{t.text}</span>
+            <span className={t.tone === "good" ? "text-mint" : t.tone === "warn" ? "text-berry" : "text-ink"}>{t.text}</span>
           </motion.div>
         ))}
       </AnimatePresence>
