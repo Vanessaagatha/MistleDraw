@@ -1,0 +1,163 @@
+# MistleDraw — project handoff
+
+Paste this whole file into another AI assistant (ChatGPT, Claude, …) before asking it to add features.
+It describes what exists, how the code is organised, and the rules to keep.
+
+---
+
+## 1. What MistleDraw is
+
+**MistleDraw — "Draw Your Christmas Magic."** A Christmas photobooth web app. You step into a hand-drawn booth, your webcam shows you, and you **draw in the air with your index finger** (hand tracking in the browser). You take **3 or 4 photos** with a timer; they become a **photo strip** (with your drawings in every frame) that "prints" out of a slot. Friends can join with an invite link and **draw together live**.
+
+- Repo: https://github.com/Vanessaagatha/MistleDraw (branch `main`, auto-deploys to Vercel)
+- Hosting: Vercel (project `mistledraw`, Hobby). No backend, no database, no accounts, no paid APIs.
+- Everything camera-related runs **locally in the browser**. Video is never uploaded or sent to friends.
+
+## 2. Tech stack (exact versions)
+
+| Package | Version |
+| --- | --- |
+| React / React DOM | 19.3 |
+| Vite | 8.4 (requires Node 20.19+ or 22.12+) |
+| TypeScript | 7.0 (`erasableSyntaxOnly`: **no constructor parameter properties, no enums**) |
+| Tailwind CSS | 4.3 via `@tailwindcss/vite` (theme in `src/index.css` with `@theme`, no tailwind.config) |
+| @mediapipe/tasks-vision | 1.2.3 (Hand Landmarker, VIDEO mode, GPU → CPU fallback) |
+| peerjs | 1.5.5 (WebRTC data channels for drawing together) |
+| framer-motion | 14.14 |
+| lucide-react | 1.87 |
+| oxlint | 1.94 (lint) |
+
+No router library (tiny hash router). No state library. No backend.
+
+## 3. User flow
+
+1. **Home (`#/`)**: an original hand-drawn Christmas photobooth SVG draws itself line by line (sign "MISTLEDRAW", lights, snow, red curtain, stool, mirror, wreath, candy cane, hot cocoa). The "featured strips" window shows the user's last 5 strips (thumbnails in localStorage). Footer: How it works / Draw together / Privacy (info sheet dialog).
+2. Click **enter** → red velvet curtains close and open → **Booth (`#/booth`)**.
+3. **Booth: "Strike a Pose"**: camera in an inked rounded frame on candy-cane wallpaper.
+   - ☝️ **Point** (index finger up, others curled) = pen down; ✋ **any other pose** = pen up. A live gesture guide shows which is detected.
+   - Ink colours (5), undo (button + Ctrl/Cmd+Z), clear (with confirmation), mirror toggle, camera toggle, settings (webcam choice, steadiness, hand-skeleton overlay, live fps/ms/GPU-CPU).
+   - **Shots 3 | 4** switch (remembered in localStorage) + frame tiles. **Timer Off / 3s / 5s / 10s.** Red **shutter** starts the session: per shot countdown → "Pose!" → flash → thumbnail fills the tile → "Next pose!".
+   - **Print-out**: the strip slides out of a doodle printer slot and develops from sepia to colour. Actions: **Download** (JPEG), **Share** (Web Share API, phones), **Take another**, Back.
+4. **Draw together**: "Draw together" → name → "Create invite link" → share link (`#/booth?room=mistle-xxxxxxxx`, copy or WhatsApp). Up to 6 people. Everyone draws on their own camera; strokes and named cursors sync live. Join/leave/clear toasts; the host can end the session. Old links `#/studio?room=…` still work.
+
+## 4. Architecture
+
+```
+webcam ─▶ <video> ─▶ MediaPipe HandLandmarker (21 landmarks per frame)
+                         │
+       gestures.ts classify (point/open/pinch/fist) + One Euro smoothing of index tip
+                         │  HandFrame written to a React ref (no re-render per frame)
+                         ▼
+       PenEngine: point = pen down → DrawOps (start / append / end)
+                         │
+       StrokeStore.apply(op)  ◀───────  CollabRoom (PeerJS/WebRTC) ◀──▶ friends
+                         │
+       Stage: ink canvas (finished strokes, redrawn only on change)
+              + live canvas (strokes in progress, cursor, sparkles, friends' cursors)
+                         │
+       useShootSession: capture frame (renderScene) ×3/4 → composeStrip → JPEG
+```
+
+Key ideas:
+- **Separation:** `src/lib/**` is plain TypeScript (no React). Hooks own lifecycles. Components are UI only.
+- **Per-frame data lives in refs**; React state only changes when status or gesture changes.
+- **Strokes are in "selfie space"**: normalized coordinates (0..1) of the *mirrored* camera image. The same stroke lands on the same spot on any screen size, on friends' screens and in photos. The camera uses `object-fit: cover`; `lib/drawing/geometry.ts` (`coverTransform`, `toStage`) maps between spaces. Screen, collaborators and strip frames all use the same math.
+- **Every change to the drawing is a `DrawOp`** applied through `StrokeStore.apply()`, locally and from peers alike.
+
+### Data model
+```ts
+type DrawOp =
+  | { type: "start"; id; author; color; size; u; v }
+  | { type: "append"; id; points: number[] }   // flat [u0,v0,u1,v1,…]
+  | { type: "end"; id } | { type: "remove"; id } | { type: "clear" };
+interface Stroke { id; author; color; size /* px at 900px-tall stage */; points: number[]; done: boolean }
+```
+
+### Collaboration protocol (`lib/collab/protocol.ts`, version 1)
+Star topology: the host relays. Guest→host: `hello`, `op`, `presence`, `presence-off`. Host→guest: `welcome` (participants + all strokes, including in-progress), `reject` (full/version), `participants`, `op`, `presence`, `presence-off`, `ended`. **Every incoming message is validated** (types, coordinate ranges, sizes, colour format, id format). A guest may only start/append/end/remove **its own** strokes; anyone may `clear`. The signaling server is the PeerJS cloud by default; it can be self-hosted with `VITE_PEER_HOST/PORT/PATH/SECURE`.
+
+## 5. File map
+
+```
+scripts/prepare-mediapipe.mjs   runs before dev/build: copies MediaPipe WASM to public/mediapipe/wasm,
+                                downloads hand_landmarker.task to public/models (both git-ignored)
+src/
+  App.tsx                       routes (#/ home, #/booth?room=), curtain transition, lazy-loads the booth
+  index.css                     theme tokens (@theme), .paper / .paper-soft / .booth-stripes / .hand, doodle draw-in CSS
+  config/  vision.ts (model paths, thresholds, smoothing presets) · palette.ts (INKS) · booth.ts (TIMERS, SHOT_COUNTS)
+  lib/vision/   handTracker.ts (load + detect, monotonic timestamps) · gestures.ts · oneEuroFilter.ts · types.ts
+  lib/drawing/  types.ts · strokeStore.ts · penEngine.ts · geometry.ts · render.ts (glow stroke)
+  lib/booth/    scene.ts (renderScene: camera + strokes into any canvas; downloadBlob) · strip.ts (composeStrip, thumbnail)
+                gallery.ts (last 5 strip thumbnails in localStorage)
+  lib/collab/   protocol.ts · room.ts (CollabRoom) · errors.ts
+  hooks/        useCamera · useHandTracking · useDrawingEngine · useShootSession · useCollab · useIdentity · useToasts · useHashRoute
+  components/
+    home/       BoothHome · DoodleBooth (the SVG) · InfoSheet · Curtains
+    booth/      BoothPage (main screen) · BoothControls · ShotTiles · PrintOut
+    studio/     Stage (video + 2 canvases) · GestureCoach · TrackingStatus · SettingsPanel · InvitePanel · JoinDialog
+                Participants · Dialog · Toasts · StudioMessage (camera/model messages)
+    effects/    Snowfall (tone "light" | "dark")
+    ui/         Buttons (PrimaryButton, SecondaryButton, IconButton) · Logo (StarMark)
+```
+
+## 6. Design system
+
+- **Look:** a hand-drawn Christmas photobooth: warm paper, inked outlines, small offset "sticker" shadows, candy-cane stripes, doodles. Playful but tidy. **Avoid** generic dashboards, piles of cards, and gradients.
+- **Colours** (Tailwind tokens):
+  - `paper` #F5EBD8 (Warm Ivory) · `paper-light` #FBF6EC · `ink`/`forest` #09241B (Midnight Forest)
+  - `berry` #A13942 (Christmas Red, primary) · `berry-light` #C8505B · `gold` #DDBB79 · `gold-deep` #8A6526 · `frost` #A1D4E4
+- **Fonts:** Fredoka (UI and headings), Caveat (handwritten notes, `.hand`). Loaded from Google Fonts in `index.html`.
+- **Surfaces:** `.paper` (inked border + offset shadow), `.paper-soft` (light, for overlays). Primary button = red fill + ink border + offset shadow.
+- **Ink:** glowing light trails: outer glow + bright core (`lib/drawing/render.ts`).
+- **Accessibility:** labelled controls, `role=radiogroup`/`radio` for choices, Escape closes dialogs, `prefers-reduced-motion` respected.
+
+## 7. Rules to keep (important)
+
+1. **No fake or simulated camera / hand detection.** Real `getUserMedia` + real MediaPipe only.
+2. **Privacy:** never upload or send camera video. Collaboration sends only strokes, cursor positions and names.
+3. **Always stop camera tracks** when leaving the booth, turning the camera off, or closing the tab (`useCamera` does this).
+4. **Keep gesture detection separate from UI rendering** (`lib/` vs `components/`).
+5. **Validate everything from peers** (`protocol.ts` parsers). Bump `PROTOCOL_VERSION` on incompatible message changes.
+6. **TypeScript 7 with `erasableSyntaxOnly`:** no `constructor(private x)` and no `enum`.
+7. **No unnecessary libraries.** No backend/database unless explicitly decided.
+8. **Every user-facing state has an error message and a way out:** camera blocked, no camera, camera busy or unplugged, insecure page, model download failure (retry), hand lost, invalid invite link, host left.
+9. After changes: `npm run typecheck`, `npm run lint`, `npm run build` must pass.
+
+## 8. Run, build, deploy
+
+```bash
+npm install
+npm run dev        # http://localhost:5173 (needs https or localhost for the camera)
+npm run build      # typecheck + production build into dist/
+npm run lint
+```
+Vercel: import the repo; Vite defaults (build `npm run build`, output `dist`). No env vars needed. Pushing to `main` redeploys.
+
+## 9. How it was tested
+
+- Automated browser tests (Playwright + real Chromium) fed a **fake webcam video made from MediaPipe's own hand test photos** (`pointing_up.jpg`, `victory.jpg`), so detection, drawing, strips and errors run for real. Collaboration was tested with two browser windows and a **local** PeerJS server.
+- 33 end-to-end checks pass (home, enter, draw, undo/clear, 3- and 4-shot strips, download, camera cleanup, all error states, draw together, phone layout).
+- **Not yet verified:** a live hand on a real webcam (lighting, angles), the public PeerJS cloud server, real-world networks (strict NATs), Safari/iOS, and the Share button on real phones.
+
+## 10. Known limitations
+
+- Peer-to-peer works best for 2–6 people; strict school/office networks can block it. The session lives in the host's tab.
+- Only "point" draws; pinch and fist are detected but unused.
+- Only the strip thumbnails are kept (localStorage). Full strips go to downloads.
+- Fonts come from Google Fonts (network).
+
+## 11. Ideas / roadmap (not built yet)
+
+- **Phase 3 (brushes and magic):** snow brush, sparkle/star stamps, garland and light-string brushes, rainbow ink, glitter particles, use the **pinch** gesture to switch brush or colour.
+- **Strip extras:** frame/sticker themes (Santa hat, reindeer antlers, snow globe), choice of strip colour, a caption on the strip, a GIF/boomerang version.
+- **Phase 4 (Christmas card studio):** turn a strip or frame into a card with a greeting.
+- **Phase 5 (challenges + gallery):** "draw a tree in 30 s" challenges, a personal gallery (IndexedDB for full-size strips).
+- **Phase 6:** performance tuning, optional self-hosted PeerJS server, PWA/offline.
+
+---
+
+### Prompt template for the other AI
+
+> You are continuing development of **MistleDraw** (details above). Read the whole brief first.
+> Task: **[describe the feature]**.
+> Requirements: keep the architecture (lib = logic, hooks = lifecycle, components = UI), the design system (paper/ink Christmas doodle style, colours and fonts above) and all the rules in section 7. Don't break existing features or tests. Show complete changed files, list new files, and say what you could not test.
