@@ -55,6 +55,7 @@ export function SaveToAlbum({ strip, onOpenAlbum }: { strip: PrintedStrip | null
         width: strip.width,
         height: strip.height,
         shots: strip.shots,
+        style: strip.style,
         albumId: target.id,
       });
       const home = list.find((a) => a.id === photo.albumId) ?? target;

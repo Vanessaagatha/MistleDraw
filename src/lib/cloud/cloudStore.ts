@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { AlbumError, cleanCaption, cleanName, DEFAULT_ALBUM_NAME, type Album, type AlbumSummary, type Photo } from "../album/albumStore";
+import { AlbumError, cleanCaption, cleanName, DEFAULT_ALBUM_NAME, type Album, type AlbumSummary, type Photo, type PhotoStyle } from "../album/albumStore";
 import { getSupabase } from "../auth/client";
 
 /**
@@ -79,7 +79,7 @@ interface PhotoRow {
   storage_path: string;
   content_hash: string;
   caption: string;
-  style: "original";
+  style: PhotoStyle;
   shots: number;
   width: number;
   height: number;
@@ -260,7 +260,9 @@ export interface BackupItem {
   height: number;
   shots: number;
   caption: string;
-  createdAt: number;
+  /** When the photo was taken (defaults to now). */
+  createdAt?: number;
+  style?: PhotoStyle;
 }
 
 /**
@@ -299,13 +301,13 @@ export async function backupPhoto(item: BackupItem, cloudAlbumId: string): Promi
         album_id: cloudAlbumId,
         content_hash: item.contentHash,
         caption: cleanCaption(item.caption),
-        style: "original",
+        style: item.style ?? "original",
         shots: item.shots,
         width: item.width,
         height: item.height,
         bytes: item.blob.size,
         thumb: item.thumb,
-        taken_at: new Date(item.createdAt).toISOString(),
+        taken_at: new Date(item.createdAt ?? Date.now()).toISOString(),
       })
       .select("id,storage_path,file_ready");
     if (error?.code === "23505") {

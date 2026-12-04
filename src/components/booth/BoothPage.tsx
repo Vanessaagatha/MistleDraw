@@ -392,6 +392,8 @@ export function BoothPage({
         open={printing}
         strip={shoot.strip}
         frames={shotCount}
+        style={shoot.style}
+        onStyle={shoot.setStyle}
         onAgain={() => {
           shoot.cancel();
           shoot.start(timer, shotCount);

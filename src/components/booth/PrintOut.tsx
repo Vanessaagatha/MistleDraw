@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Download, RotateCcw, Share2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { PrintedStrip } from "../../hooks/useShootSession";
+import { STRIP_STYLES, type StripStyle } from "../../config/booth";
 import { downloadBlob } from "../../lib/booth/scene";
 import { SecondaryButton } from "../ui/Buttons";
 import { SaveToAlbum } from "./SaveToAlbum";
@@ -14,6 +15,8 @@ export function PrintOut({
   open,
   strip,
   frames,
+  style,
+  onStyle,
   onAgain,
   onClose,
   onOpenAlbum,
@@ -21,13 +24,16 @@ export function PrintOut({
   open: boolean;
   strip: PrintedStrip | null;
   frames: number;
+  style: StripStyle;
+  onStyle: (style: StripStyle) => void;
   onAgain: () => void;
   onClose: () => void;
   onOpenAlbum: (albumId: string) => void;
 }) {
   // Each new strip develops again: remember which strip has finished developing.
   const [developedUrl, setDevelopedUrl] = useState<string | null>(null);
-  const developed = !!strip && developedUrl === strip.url;
+  const developed = !!strip && (strip.restyled || developedUrl === strip.url);
+  const restyling = !!strip && strip.style !== style;
   const canShare = useMemo(() => {
     if (!strip || typeof navigator.canShare !== "function") return false;
     return navigator.canShare({ files: [new File([strip.blob], "strip.jpg", { type: "image/jpeg" })] });
@@ -81,9 +87,9 @@ export function PrintOut({
                     src={strip.url}
                     alt="Your MistleDraw photo strip"
                     data-testid="strip-image"
-                    initial={{ y: "-100%" }}
-                    animate={{ y: ["-100%", "-62%", "-58%", "-20%", "-16%", "0%"] }}
-                    transition={{ duration: 2.6, times: [0, 0.3, 0.4, 0.7, 0.8, 1], ease: "easeInOut" }}
+                    initial={strip.restyled ? { y: "0%", opacity: 0.4 } : { y: "-100%" }}
+                    animate={strip.restyled ? { y: "0%", opacity: 1 } : { y: ["-100%", "-62%", "-58%", "-20%", "-16%", "0%"] }}
+                    transition={strip.restyled ? { duration: 0.35 } : { duration: 2.6, times: [0, 0.3, 0.4, 0.7, 0.8, 1], ease: "easeInOut" }}
                     onAnimationComplete={() => setDevelopedUrl(strip.url)}
                     className="block w-full border-2 border-ink shadow-[4px_4px_0_var(--color-ink)]"
                     style={{
@@ -109,7 +115,23 @@ export function PrintOut({
             >
               <p className="hand text-4xl font-bold leading-none text-berry">Your strip is ready!</p>
               <p className="mt-2 text-sm text-ink/70">{frames === 3 ? "Three" : "Four"} frames of Christmas magic. Save it, share it, or strike another pose.</p>
-              <div className="mt-5 flex flex-col gap-2.5">
+              <div role="radiogroup" aria-label="Strip style" className="paper-soft mt-4 grid grid-cols-2 rounded-full p-1">
+                {STRIP_STYLES.map((s) => (
+                  <button
+                    key={s}
+                    role="radio"
+                    aria-checked={style === s}
+                    onClick={() => onStyle(s)}
+                    className={`focus-ring rounded-full py-1.5 text-sm font-semibold transition ${style === s ? "bg-ink text-paper-light" : "text-ink/70 hover:text-ink"}`}
+                  >
+                    {s === "original" ? "Original" : "✎ Doodle"}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-1.5 text-xs text-ink/55" aria-live="polite">
+                {restyling ? "Drawing your doodle…" : style === "doodle" ? "Drawn on this device: your photos aren't sent anywhere." : " "}
+              </p>
+              <div className="mt-3 flex flex-col gap-2.5">
                 <SaveToAlbum key={strip?.url ?? "none"} strip={strip} onOpenAlbum={onOpenAlbum} />
                 <SecondaryButton onClick={() => strip && downloadBlob(strip.blob, fileName())} disabled={!strip} className="w-full">
                   <Download className="size-4" /> Download strip

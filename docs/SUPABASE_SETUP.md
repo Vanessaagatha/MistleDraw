@@ -50,6 +50,12 @@ Nothing else is reachable. Up to 10 working links per album; deleting the album 
 
 Without step 2 the shared page still shows previews and captions, and says full-size photos aren't available yet.
 
+## 1d. Doodle strips in the account (1 minute)
+
+**SQL Editor** → New query → paste [`supabase/migrations/0004_doodle_style.sql`](../supabase/migrations/0004_doodle_style.sql) → **Run**.
+It lets backed-up photos be "doodle" as well as "original". Until it's run, backing up a doodle strip fails with
+"Couldn't back up the photo" (originals keep working).
+
 ## 2. Website addresses (URL configuration)
 
 Supabase → **Authentication → URL Configuration**:
@@ -103,6 +109,6 @@ On the live site: **Sign in → Create account** with your email → open the li
 - `src/lib/cloud/shares.ts`: links (token in the browser, hash in the database), the shared album, signed URLs.
 - `supabase/functions/shared-photos/`: `handler.ts` (tested in `tests/unit/sharedPhotosFunction.spec.ts`) + `index.ts` (Deno entry).
 - `supabase/tests/profiles_test.sql`, `cloud_albums_test.sql` and `album_shares_test.sql`: permission tests. Run locally against a plain Postgres:
-  `psql -v ON_ERROR_STOP=1 -d <db> -f supabase/tests/_local_auth_stub.sql -f supabase/migrations/0001_profiles.sql -f supabase/migrations/0002_cloud_albums.sql -f supabase/migrations/0003_album_shares.sql -f supabase/tests/profiles_test.sql -f supabase/tests/cloud_albums_test.sql -f supabase/tests/album_shares_test.sql`
+  `psql -v ON_ERROR_STOP=1 -d <db> -f supabase/tests/_local_auth_stub.sql -f supabase/migrations/0001_profiles.sql -f supabase/migrations/0002_cloud_albums.sql -f supabase/migrations/0003_album_shares.sql -f supabase/migrations/0004_doodle_style.sql -f supabase/tests/profiles_test.sql -f supabase/tests/cloud_albums_test.sql -f supabase/tests/album_shares_test.sql -f supabase/tests/doodle_style_test.sql`
   (the stub imitates Supabase's `auth` and `storage` schemas; never run it on the real project).
 - E2E tests never call the real project: `.env.e2e` points at `http://supabase.test`, answered by `tests/e2e/supabase-mock.ts`.

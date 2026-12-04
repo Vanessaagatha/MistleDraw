@@ -19,7 +19,7 @@ export interface Album {
   isDefault: boolean;
 }
 
-export type PhotoStyle = "original";
+export type PhotoStyle = "original" | "doodle";
 
 export interface Photo {
   id: string;
@@ -233,6 +233,7 @@ export interface NewPhoto {
   shots: number;
   albumId: string;
   caption?: string;
+  style?: PhotoStyle;
 }
 
 /**
@@ -253,7 +254,7 @@ export async function savePhoto(input: NewPhoto): Promise<{ photo: Photo; duplic
       albumId: album.id,
       createdAt: Date.now(),
       caption,
-      style: "original",
+      style: input.style ?? "original",
       shots: input.shots,
       width: input.width,
       height: input.height,

@@ -41,3 +41,24 @@ export function saveDrawingOn(on: boolean) {
     /* not remembered in private mode — fine */
   }
 }
+
+const STYLE_KEY = "mistledraw:strip-style";
+export const STRIP_STYLES = ["original", "doodle"] as const;
+export type StripStyle = (typeof STRIP_STYLES)[number];
+
+/** Original photos or the doodle look for new strips. Remembered on this device. */
+export function loadStripStyle(): StripStyle {
+  try {
+    return localStorage.getItem(STYLE_KEY) === "doodle" ? "doodle" : "original";
+  } catch {
+    return "original";
+  }
+}
+
+export function saveStripStyle(style: StripStyle) {
+  try {
+    localStorage.setItem(STYLE_KEY, style);
+  } catch {
+    /* not remembered in private mode — fine */
+  }
+}

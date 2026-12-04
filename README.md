@@ -11,6 +11,10 @@ MistleDraw is a Christmas-themed web app where you draw in the air with your han
 **Navigation**
 - Home · Enter the Booth · My Album · Draw Together · Sign in/Profile: a pill bar on wide screens, a tab bar on phones and tablets, and a compact Home/Album nav inside the booth
 
+**Doodle strips**
+- On the print-out, switch **Original | ✎ Doodle**: pastel colours and ink outlines on a cranberry strip with hand-drawn stickers and a peeking snowman. Made on your device; nothing is uploaded
+- Any saved original strip can get a **doodle copy** from the album
+
 **My Album**
 - **Save to album** on the print-out keeps the full-size strip on this device (IndexedDB). Nothing is saved without pressing it, and nothing is uploaded
 - Albums: "My Christmas Memories" plus your own; create, rename, delete (photos move to the default album unless you choose to delete them)

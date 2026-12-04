@@ -1,7 +1,9 @@
-import { Cloud, CloudCheck, Download, Star, Trash2 } from "lucide-react";
+import { Cloud, CloudCheck, Download, PenLine, Star, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { AlbumSummary, Photo } from "../../hooks/useAlbums";
-import { MAX_CAPTION } from "../../lib/album/albumStore";
+import { MAX_CAPTION, savePhoto, sha256 } from "../../lib/album/albumStore";
+import { doodleFromStrip, isOriginalStripSize } from "../../lib/booth/doodle";
+import { backupPhoto, cloudError } from "../../lib/cloud/cloudStore";
 import type { AlbumSource } from "../../lib/album/source";
 import { backupDevicePhotos } from "../../lib/cloud/backup";
 import { downloadBlob } from "../../lib/booth/scene";
@@ -38,6 +40,29 @@ export function PhotoViewer({ source, photo, album, albums, backedUp, canBackUp,
   const { getPhotoBlob, setCaption, setCover, movePhoto, deletePhoto } = source;
   const onDevice = source.where === "device";
   const [backingUp, setBackingUp] = useState(false);
+  const [doodling, setDoodling] = useState(false);
+  const canDoodle = !!photo && photo.style === "original" && isOriginalStripSize(photo.width, photo.height, photo.shots);
+
+  /** A doodle copy next to the original, in the same album (the original stays as it is). */
+  const makeDoodle = async () => {
+    if (!photo || !blob) return;
+    setDoodling(true);
+    try {
+      const d = await doodleFromStrip(blob, photo.shots);
+      const meta = { thumb: d.thumb, width: d.width, height: d.height, shots: photo.shots, caption: photo.caption, style: "doodle" as const };
+      if (onDevice) {
+        const r = await savePhoto({ ...meta, blob: d.blob, albumId: album.id });
+        setNote({ tone: "good", text: r.duplicate ? "The doodle copy is already in your albums." : `Doodle copy added to “${album.name}”.` });
+      } else {
+        const r = await backupPhoto({ ...meta, blob: d.blob, contentHash: await sha256(d.blob) }, album.id);
+        setNote({ tone: "good", text: r === "already" ? "The doodle copy is already in your account." : `Doodle copy added to “${album.name}”.` });
+      }
+    } catch (err) {
+      setNote({ tone: "bad", text: onDevice ? (err instanceof Error ? err.message : String(err)) : cloudError(err, "Couldn't save the doodle copy. Try again.").message });
+    } finally {
+      setDoodling(false);
+    }
+  };
   const [url, setUrl] = useState<string | null>(null);
   const [blob, setBlob] = useState<Blob | null>(null);
   const [caption, setCaptionText] = useState(photo?.caption ?? "");
@@ -132,6 +157,11 @@ export function PhotoViewer({ source, photo, album, albums, backedUp, canBackUp,
               >
                 <Download className="size-4" /> Download
               </SecondaryButton>
+              {canDoodle && (
+                <SecondaryButton onClick={makeDoodle} disabled={!blob || doodling} className="!px-4 !py-2 text-sm">
+                  <PenLine className="size-4" /> {doodling ? "Drawing…" : "Make a doodle copy"}
+                </SecondaryButton>
+              )}
               {canBackUp &&
                 (backedUp ? (
                   <span className="flex items-center gap-1.5 px-2 text-sm font-semibold text-frost-deep" data-testid="photo-backed-up">
@@ -199,7 +229,7 @@ export function PhotoViewer({ source, photo, album, albums, backedUp, canBackUp,
               </p>
             )}
             <p className="text-xs text-ink/50">
-              {photo.shots} frames · {new Date(photo.createdAt).toLocaleString()}
+              {photo.shots} frames{photo.style === "doodle" ? " · doodle" : ""} · {new Date(photo.createdAt).toLocaleString()}
             </p>
           </div>
         </div>

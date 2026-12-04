@@ -41,7 +41,8 @@ No router library (tiny hash router). No state library. No backend.
    - Ink colours (5), undo (button + Ctrl/Cmd+Z), clear (with confirmation), mirror toggle, camera toggle, settings (webcam choice, steadiness, hand-skeleton overlay, live fps/ms/GPU-CPU).
    - **Air drawing switch** ("Draw" / "Drawing off", next to the ink colours, remembered in localStorage `mistledraw:draw`). Off = a plain photobooth: hand tracking pauses, no cursor or gesture guide, the shutter still works. Existing drawings stay until **Clear** (trash icon) removes them; **Undo** removes your last stroke.
    - **Shots 3 | 4** switch (remembered in localStorage) + frame tiles. **Timer Off / 3s / 5s / 10s.** Red **shutter** starts the session: per shot countdown → "Pose!" → flash → thumbnail fills the tile → "Next pose!".
-   - **Print-out**: the strip slides out of a doodle printer slot and develops from sepia to colour. Actions: **Download** (JPEG), **Share** (Web Share API, phones), **Take another**, Back.
+   - **Print-out**: the strip slides out of a doodle printer slot and develops from sepia to colour. A **Strip style: Original | ✎ Doodle** switch (remembered, `mistledraw:strip-style`) re-makes the strip on screen from the same shots. Actions: **Download** (JPEG), **Share** (Web Share API, phones), **Take another**, Back.
+   - **Doodle look (`lib/booth/doodle.ts`, all on the device, nothing uploaded):** each frame is smoothed, saturated, posterized and washed with a pastel (frost, mint, butter, blush) in its light areas, with ink outlines from edge detection (Sobel on the smoothed brightness, adaptive threshold), worked at half size. The strip is cranberry with faint dots, ink-framed frames and original stickers: washi tape, a "merry :3" tag, star/heart/clover button stickers, two holly bunnies, camera and heart line doodles, "MistleDraw" + date, and a snowman with holly peeking from the bottom (900 px wide, footer 290 px). Deterministic (same shots → same image). In an album, an original strip has **Make a doodle copy** (frames are cut back out of the original's known layout, `extractFrames`); the copy is a new photo next to the original, on the device or in the account.
 4. **Saving and My Album.** Nothing is kept automatically. On the print-out, **Save to album** (album picker, default "My Christmas Memories", or "+ New album…") stores the full-size JPEG in IndexedDB on this device; "Saved in …" then links to the album. The same image is never stored twice (SHA-256 content hash).
    - `#/album`: the shelf of albums (taped scrapbook covers, photo counts, "New album") + a storage note with usage. Older localStorage previews (from before albums) appear under "Earlier previews" with a Remove button.
    - `#/album?a=<id>`: one album: strips hang from a string; Rename; Delete album (not the default one): photos move to the default album unless "Also delete the photos" is ticked.
@@ -103,7 +104,7 @@ Star topology: the host relays. Guest→host: `hello`, `op`, `presence`, `presen
 ## 5. File map
 
 ```
-supabase/migrations/            SQL to run in the Supabase SQL Editor (0001_profiles.sql, 0002_cloud_albums.sql, 0003_album_shares.sql)
+supabase/migrations/            SQL to run in the Supabase SQL Editor (0001_profiles.sql, 0002_cloud_albums.sql, 0003_album_shares.sql, 0004_doodle_style.sql)
 supabase/functions/shared-photos Edge Function: signed URLs for a shared album (handler.ts + index.ts)
 supabase/tests/                 RLS tests for plain Postgres (+ _local_auth_stub.sql)
 docs/SUPABASE_SETUP.md          one-time dashboard setup (URLs, email, Google)
@@ -116,6 +117,7 @@ src/
   lib/vision/   handTracker.ts (load + detect, monotonic timestamps) · gestures.ts · oneEuroFilter.ts · types.ts
   lib/drawing/  types.ts · strokeStore.ts · penEngine.ts · geometry.ts · render.ts (glow stroke)
   lib/booth/    scene.ts (renderScene: camera + strokes into any canvas; downloadBlob) · strip.ts (composeStrip, thumbnail)
+                doodle.ts (doodleFrame, composeDoodleStrip, extractFrames, doodleFromStrip)
                 gallery.ts (legacy: old localStorage previews, read + remove only)
   lib/collab/   protocol.ts · room.ts (CollabRoom) · errors.ts
   lib/album/    db.ts (IndexedDB wrapper) · albumStore.ts (all album operations) · format.ts · source.ts (AlbumSource: device / account)
@@ -179,11 +181,11 @@ Vercel: import the repo; Vite defaults (build `npm run build`, output `dist`). N
 
 Unit tests (`tests/unit`, run in Node by the `unit` project with `fake-indexeddb`): the shared-photos Edge Function handler (statuses, no paths in answers, CORS); the album store (default album, validation, duplicates, cover fallback, delete/move, notifications). `npm run test:unit` runs only these.
 
-Database tests: `supabase/tests/profiles_test.sql`, `cloud_albums_test.sql` and `album_shares_test.sql` (links: hash only, expiry bounds, limit, revoke for good, other users and anon locked out, paths only for the service role, expired/unknown tokens, cascade) on a plain Postgres 16 (see docs/SUPABASE_SETUP.md): ownership, no owner spoofing, storage upload/read/delete rules, cover rules, default album, delete_album, the 100-photo limit, isolation between accounts, anon blocked, account-delete cascade.
+Database tests: `supabase/tests/profiles_test.sql`, `cloud_albums_test.sql` and `album_shares_test.sql` + `doodle_style_test.sql` (links: hash only, expiry bounds, limit, revoke for good, other users and anon locked out, paths only for the service role, expired/unknown tokens, cascade) on a plain Postgres 16 (see docs/SUPABASE_SETUP.md): ownership, no owner spoofing, storage upload/read/delete rules, cover rules, default album, delete_album, the 100-photo limit, isolation between accounts, anon blocked, account-delete cascade.
 
 Auth e2e tests use `tests/e2e/supabase-mock.ts`: the e2e build points at `http://supabase.test` and the mock answers GoTrue/PostgREST/Storage calls (including albums, photos, the RPCs and the `photos` bucket, with the same ownership rules), so no real accounts, emails or uploads. It can simulate a failed upload (`failUploads`) and a full account (`photoLimit`). For sharing it runs the real Edge Function handler and serves signed URLs; `noShareFunction` pretends it isn't deployed.
 
-E2E specs: home, nav, palette, album, cloud (backup from print-out and album, account albums, retry, limit, isolation, sign-out), share (link, guest opens it in another browser, signed full-size + download, turn off, expired/made-up links, no Edge Function, album delete removes links), import (prompt after sign-in, selection, retry, no duplicates, device copies kept, per-account offer, Not now), auth (email sign-up + confirm, Google, password reset, edge cases), tracking, drawing, drawing-toggle, strip (3/4 shots, download), camera cleanup, model error, permission denied, no camera, collab (two browsers), mobile.
+E2E specs: home, nav, palette, album, cloud (backup from print-out and album, account albums, retry, limit, isolation, sign-out), doodle (switch style on the print-out, no network use, save both, doodle copy from the album), share (link, guest opens it in another browser, signed full-size + download, turn off, expired/made-up links, no Edge Function, album delete removes links), import (prompt after sign-in, selection, retry, no duplicates, device copies kept, per-account offer, Not now), auth (email sign-up + confirm, Google, password reset, edge cases), tracking, drawing, drawing-toggle, strip (3/4 shots, download), camera cleanup, model error, permission denied, no camera, collab (two browsers), mobile.
 
 **Not covered:** real Supabase/Google sign-in and real emails (needs the dashboard setup; check by hand), a live hand on a real webcam (lighting, angles), the public PeerJS cloud server, real-world networks (strict NATs), Safari/iOS, and the Share button on real phones.
 
@@ -199,7 +201,7 @@ E2E specs: home, nav, palette, album, cloud (backup from print-out and album, ac
 ## 11. Ideas / roadmap (not built yet)
 
 - **Phase 3 (brushes and magic):** snow brush, sparkle/star stamps, garland and light-string brushes, rainbow ink, glitter particles, use the **pinch** gesture to switch brush or colour.
-- **Strip extras:** frame/sticker themes (Santa hat, reindeer antlers, snow globe), choice of strip colour, a caption on the strip, a GIF/boomerang version.
+- **Strip extras:** more doodle themes (pine or cream strips, other sticker sets), a caption on the strip, a GIF/boomerang version. An AI "chibi" redraw was considered and rejected for now (it would send faces to an outside service and cost money).
 - **Phase 4 (Christmas card studio):** turn a strip or frame into a card with a greeting.
 - **Phase 5 (challenges + gallery):** "draw a tree in 30 s" challenges, a personal gallery (IndexedDB for full-size strips).
 - **Phase 6:** performance tuning, optional self-hosted PeerJS server, PWA/offline.
