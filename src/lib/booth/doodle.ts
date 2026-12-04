@@ -7,7 +7,7 @@ import { FRAME_SIZE, thumbnail } from "./strip";
  * The doodle look, made entirely on this device (nothing is sent anywhere):
  *  - `doodleFrame`: a photo becomes a pastel, flat-coloured drawing with ink outlines
  *  - `composeDoodleStrip`: frames on a cranberry strip with hand-drawn stickers (washi tape,
- *    a "merry :3" tag, button stickers, bunnies) and a snowman peeking from the bottom.
+ *    a "merry :3" tag, white die-cut button stickers, bunnies) and a snowman peeking from the bottom.
  *  - `extractFrames`: gets the frames back out of an original strip, so saved photos can get a doodle copy.
  * Deterministic: the same frames always give the same image (so duplicates are still caught).
  * All drawings are original to MistleDraw.
@@ -51,11 +51,28 @@ function boxBlur(ch: Float32Array, w: number, h: number, r: number) {
   }
 }
 
+/** Tuning knobs for the doodle look (exported for tests). */
+export const DOODLE = {
+  /** Work at this fraction of the frame size (lines get softer when scaled back up). */
+  scale: 0.75,
+  /** Line sensitivity: smaller = more lines. */
+  lineEdge: 2.2,
+  /** How quickly a line goes from faint to full ink. */
+  lineRamp: 3,
+  /** Brightness bands for the flat "cel" shading. */
+  bands: 4,
+  saturation: 1.35,
+};
+
+function blurTwice(ch: Float32Array, w: number, h: number, r: number) {
+  boxBlur(ch, w, h, r);
+  boxBlur(ch, w, h, r);
+}
+
 /** One photo frame → a pastel drawing with ink outlines. */
 export function doodleFrame(src: CanvasImageSource, tint: string = TINTS[0]): HTMLCanvasElement {
-  // Work at half size: faster, and the outlines come out like a soft marker when scaled back up.
-  const w = Math.round(FW / 2);
-  const h = Math.round(FH / 2);
+  const w = Math.round(FW * DOODLE.scale);
+  const h = Math.round(FH * DOODLE.scale);
   const work = document.createElement("canvas");
   work.width = w;
   work.height = h;
@@ -68,51 +85,67 @@ export function doodleFrame(src: CanvasImageSource, tint: string = TINTS[0]): HT
   const r = new Float32Array(n);
   const g = new Float32Array(n);
   const b = new Float32Array(n);
+  const lum = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     r[i] = d[i * 4];
     g[i] = d[i * 4 + 1];
     b[i] = d[i * 4 + 2];
-  }
-  for (const ch of [r, g, b]) {
-    boxBlur(ch, w, h, 2);
-    boxBlur(ch, w, h, 1);
+    lum[i] = 0.299 * r[i] + 0.587 * g[i] + 0.114 * b[i];
   }
 
-  // Outlines: edges of the smoothed brightness (Sobel), with a threshold that adapts to busy photos.
-  const lum = new Float32Array(n);
-  for (let i = 0; i < n; i++) lum[i] = 0.299 * r[i] + 0.587 * g[i] + 0.114 * b[i];
-  const mag = new Float32Array(n);
+  // Lines: difference of two blurs of the brightness (a sketch-like edge detector), dark side only.
+  const fine = Float32Array.from(lum);
+  const wide = Float32Array.from(lum);
+  blurTwice(fine, w, h, 1);
+  blurTwice(wide, w, h, 3);
+  const ink = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const dog = fine[i] - 0.985 * wide[i];
+    ink[i] = Math.min(1, Math.max(0, (-dog - DOODLE.lineEdge) / DOODLE.lineRamp));
+  }
+  // Thicken the lines a little (3×3 max) so they read at strip size; drop specks.
+  const thick = new Float32Array(n);
   for (let y = 1; y < h - 1; y++) {
     for (let x = 1; x < w - 1; x++) {
       const i = y * w + x;
-      const gx = lum[i - w + 1] + 2 * lum[i + 1] + lum[i + w + 1] - lum[i - w - 1] - 2 * lum[i - 1] - lum[i + w - 1];
-      const gy = lum[i + w - 1] + 2 * lum[i + w] + lum[i + w + 1] - lum[i - w - 1] - 2 * lum[i - w] - lum[i - w + 1];
-      mag[i] = Math.hypot(gx, gy);
+      let m = 0;
+      let count = 0;
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const v = ink[i + dy * w + dx];
+          if (v > m) m = v;
+          if (v > 0.3) count++;
+        }
+      thick[i] = count >= 3 ? m : 0;
     }
   }
-  const sorted = Float32Array.from(mag).sort();
-  const t = Math.max(42, sorted[Math.floor(n * 0.88)]);
 
+  // Colours: smooth, then flat brightness bands with the colour kept, a bit livelier, lifted to pastel.
+  for (const ch of [r, g, b]) blurTwice(ch, w, h, 2);
   const [ir, ig, ib] = rgb(COLORS.ink);
   const [tr, tg, tb] = rgb(tint);
-  const levels = 5;
-  const post = (v: number) => (Math.round((v / 255) * levels) / levels) * 255;
+  const bands = DOODLE.bands;
   for (let i = 0; i < n; i++) {
-    // Livelier colours (saturation up), then flat (posterized), then lifted to pastel.
-    const l = lum[i];
-    const sr = l + (r[i] - l) * 1.45;
-    const sg = l + (g[i] - l) * 1.45;
-    const sb = l + (b[i] - l) * 1.45;
-    // Light areas (walls, sky, backgrounds) get this frame's pastel wash, like painted paper.
-    const wash = 0.1 + 0.4 * Math.min(1, Math.max(0, (l - 120) / 110));
-    const keep = 0.8 - wash;
-    const pr = post(Math.min(255, Math.max(0, sr))) * keep + 255 * 0.2 + tr * wash;
-    const pg = post(Math.min(255, Math.max(0, sg))) * keep + 255 * 0.2 + tg * wash;
-    const pb = post(Math.min(255, Math.max(0, sb))) * keep + 255 * 0.2 + tb * wash;
-    const ink = Math.min(1, Math.max(0, (mag[i] - t) / (t * 0.5)));
-    d[i * 4] = pr + (ir - pr) * ink;
-    d[i * 4 + 1] = pg + (ig - pg) * ink;
-    d[i * 4 + 2] = pb + (ib - pb) * ink;
+    const l = 0.299 * r[i] + 0.587 * g[i] + 0.114 * b[i];
+    // soft-edged bands: flat inside, a short blend at each step
+    const x = (l / 255) * bands;
+    const k = Math.floor(x);
+    const f = x - k;
+    const step = k + Math.min(1, Math.max(0, (f - 0.42) / 0.16));
+    const lq = Math.min(255, (step / bands) * 255 * 0.82 + 255 * 0.2);
+    const s = DOODLE.saturation;
+    let cr = lq + (r[i] - l) * s;
+    let cg = lq + (g[i] - l) * s;
+    let cb = lq + (b[i] - l) * s;
+    // light areas (walls, sky) get this frame's pastel wash, like painted paper
+    const wash = 0.08 + 0.32 * Math.min(1, Math.max(0, (l - 130) / 100));
+    cr = cr * (1 - wash) + tr * wash;
+    cg = cg * (1 - wash) + tg * wash;
+    cb = cb * (1 - wash) + tb * wash;
+    const a = thick[i];
+    d[i * 4] = cr + (ir - cr) * a;
+    d[i * 4 + 1] = cg + (ig - cg) * a;
+    d[i * 4 + 2] = cb + (ib - cb) * a;
     d[i * 4 + 3] = 255;
   }
   wctx.putImageData(img, 0, 0);
@@ -130,24 +163,39 @@ export function doodleFrame(src: CanvasImageSource, tint: string = TINTS[0]): HT
 
 type Ctx = CanvasRenderingContext2D;
 
-/** Die-cut sticker look: a white border around the shape, then a thin ink line. */
-function sticker(ctx: Ctx, path: () => void, fill: string) {
+/**
+ * White die-cut sticker: a wide white border, a white body, a bold ink line and, if given,
+ * a coloured stitched line just inside (the shape again, a little smaller, around x,y).
+ */
+function sticker(ctx: Ctx, path: () => void, accent?: { color: string; x: number; y: number }) {
   ctx.save();
   ctx.lineJoin = "round";
+  ctx.lineCap = "round";
   path();
-  ctx.lineWidth = 14;
+  ctx.lineWidth = 20;
   ctx.strokeStyle = COLORS.snow;
   ctx.stroke();
-  ctx.fillStyle = fill;
+  ctx.fillStyle = COLORS.snow;
   ctx.fill();
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 5;
   ctx.strokeStyle = COLORS.ink;
   ctx.stroke();
+  if (accent) {
+    const k = 0.74;
+    ctx.translate(accent.x, accent.y);
+    ctx.scale(k, k);
+    ctx.translate(-accent.x, -accent.y);
+    path();
+    ctx.setLineDash([10 / k, 8 / k]);
+    ctx.lineWidth = 5 / k;
+    ctx.strokeStyle = accent.color;
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
-function buttonHoles(ctx: Ctx, x: number, y: number, gap: number) {
-  ctx.fillStyle = withAlpha(COLORS.ink, 0.55);
+function buttonHoles(ctx: Ctx, x: number, y: number, gap: number, color: string) {
+  ctx.fillStyle = color;
   for (const [dx, dy] of [
     [-1, -1],
     [1, -1],
@@ -164,7 +212,7 @@ function tape(ctx: Ctx, x: number, y: number, w: number, h: number, angle: numbe
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(angle);
-  ctx.fillStyle = withAlpha(COLORS.berryLight, 0.75);
+  ctx.fillStyle = withAlpha(COLORS.snow, 0.92);
   ctx.beginPath();
   // torn ends
   ctx.moveTo(-w / 2, -h / 2);
@@ -173,8 +221,8 @@ function tape(ctx: Ctx, x: number, y: number, w: number, h: number, angle: numbe
   for (let i = 6; i >= 0; i--) ctx.lineTo(w / 2 - (i % 2 ? 5 : 0), -h / 2 + (h * i) / 6);
   ctx.closePath();
   ctx.fill();
-  ctx.strokeStyle = withAlpha(COLORS.snow, 0.55);
-  ctx.lineWidth = 4;
+  ctx.strokeStyle = withAlpha(COLORS.berryLight, 0.8);
+  ctx.lineWidth = 5;
   for (let sx = -w / 2 + 14; sx < w / 2; sx += 18) {
     ctx.beginPath();
     ctx.moveTo(sx, -h / 2 + 3);
@@ -186,18 +234,22 @@ function tape(ctx: Ctx, x: number, y: number, w: number, h: number, angle: numbe
 
 function tag(ctx: Ctx, x: number, y: number, text: string) {
   ctx.save();
-  ctx.font = '700 40px Caveat, "Comic Sans MS", cursive';
+  ctx.font = '700 48px Caveat, "Comic Sans MS", cursive';
   const w = ctx.measureText(text).width + 28;
-  const h = 50;
-  ctx.fillStyle = COLORS.goldLight;
-  ctx.strokeStyle = COLORS.ink;
-  ctx.lineWidth = 3;
+  const h = 60;
+  ctx.lineJoin = "round";
   ctx.beginPath();
-  ctx.roundRect(x - w, y, w, h, 8);
+  ctx.roundRect(x - w, y, w, h, 10);
   ctx.moveTo(x - 30, y + h);
   ctx.lineTo(x - 12, y + h + 16);
   ctx.lineTo(x - 14, y + h);
+  ctx.strokeStyle = COLORS.snow;
+  ctx.lineWidth = 18;
+  ctx.stroke();
+  ctx.fillStyle = COLORS.snow;
   ctx.fill();
+  ctx.strokeStyle = COLORS.ink;
+  ctx.lineWidth = 5;
   ctx.stroke();
   ctx.fillStyle = COLORS.berryDeep;
   ctx.textAlign = "center";
@@ -218,9 +270,9 @@ function starButton(ctx: Ctx, x: number, y: number, r: number) {
       }
       ctx.closePath();
     },
-    COLORS.goldLight,
+    { color: COLORS.gold, x, y },
   );
-  buttonHoles(ctx, x, y + 2, r * 0.14);
+  buttonHoles(ctx, x, y + 2, r * 0.13, COLORS.gold);
 }
 
 function heartButton(ctx: Ctx, x: number, y: number, s: number) {
@@ -233,9 +285,9 @@ function heartButton(ctx: Ctx, x: number, y: number, s: number) {
       ctx.bezierCurveTo(x + s * 0.8, y - s * 0.9, x + s * 1.3, y + s * 0.1, x, y + s * 0.9);
       ctx.closePath();
     },
-    COLORS.berryLight,
+    { color: COLORS.berry, x, y: y + s * 0.15 },
   );
-  buttonHoles(ctx, x, y + s * 0.05, s * 0.16);
+  buttonHoles(ctx, x, y + s * 0.05, s * 0.15, COLORS.berry);
 }
 
 function cloverButton(ctx: Ctx, x: number, y: number, s: number) {
@@ -253,9 +305,9 @@ function cloverButton(ctx: Ctx, x: number, y: number, s: number) {
         ctx.arc(x + dx * s * 0.55, y + dy * s * 0.55, s * 0.5, 0, Math.PI * 2);
       }
     },
-    COLORS.leaf,
+    { color: COLORS.leaf, x, y },
   );
-  buttonHoles(ctx, x, y, s * 0.17);
+  buttonHoles(ctx, x, y, s * 0.16, COLORS.leaf);
 }
 
 /** A round little bunny face with headphones of holly: the booth's mascot friend. */
@@ -270,7 +322,6 @@ function bunny(ctx: Ctx, x: number, y: number, s: number) {
       ctx.moveTo(x + s, y);
       ctx.ellipse(x, y, s, s * 0.78, 0, 0, Math.PI * 2);
     },
-    COLORS.snow,
   );
   ctx.save();
   ctx.fillStyle = COLORS.ink;
@@ -286,7 +337,7 @@ function bunny(ctx: Ctx, x: number, y: number, s: number) {
     ctx.fill();
   }
   ctx.strokeStyle = COLORS.ink;
-  ctx.lineWidth = 2.5;
+  ctx.lineWidth = 3.5;
   ctx.lineCap = "round";
   ctx.beginPath();
   ctx.arc(x - s * 0.08, y + s * 0.12, s * 0.08, 0.2, Math.PI - 0.2);
@@ -428,13 +479,13 @@ export function composeDoodleStrip(frames: CanvasImageSource[], date = new Date(
 
   const last = n - 1;
   const mid = Math.min(1, last);
-  tape(ctx, PAD + 40, frameY(0) + 6, 130, 38, -0.62);
+  tape(ctx, PAD + 44, frameY(0) + 8, 150, 44, -0.62);
   tag(ctx, PAD + FW - 18, frameY(0) + 22, "merry :3");
-  starButton(ctx, PAD + FW - 4, frameY(mid) + FH * 0.42, 44);
-  bunny(ctx, PAD + 6, n > 2 ? frameY(2) - GAP / 2 : frameY(mid) + FH * 0.8, 46);
-  cloverButton(ctx, PAD + FW - 50, frameY(last) - GAP / 2, 40);
-  heartButton(ctx, PAD - 2, frameY(last) + FH * 0.28, 34);
-  bunny(ctx, PAD + FW - 40, frameY(last) + FH - 18, 40);
+  starButton(ctx, PAD + FW - 8, frameY(mid) + FH * 0.42, 60);
+  bunny(ctx, PAD + 14, n > 2 ? frameY(2) - GAP / 2 : frameY(mid) + FH * 0.8, 60);
+  cloverButton(ctx, PAD + FW - 58, frameY(last) - GAP / 2, 50);
+  heartButton(ctx, PAD + 4, frameY(last) + FH * 0.3, 46);
+  bunny(ctx, PAD + FW - 52, frameY(last) + FH - 24, 54);
 
   // Footer: line doodles, name and date, the snowman peeking up.
   const fy = frameY(last) + FH;
