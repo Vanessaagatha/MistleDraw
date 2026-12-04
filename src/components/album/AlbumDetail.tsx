@@ -1,4 +1,5 @@
-import { ArrowLeft, Camera, CloudCheck, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, Camera, CloudCheck, Pencil, Send, Trash2 } from "lucide-react";
+import { ShareDialog } from "../share/ShareDialog";
 import { useEffect, useState } from "react";
 import { useAlbumList, useAlbumPhotos, useBackedUp, type Photo } from "../../hooks/useAlbums";
 import { DEFAULT_ALBUM_NAME } from "../../lib/album/albumStore";
@@ -34,6 +35,7 @@ export function AlbumDetail({ albumId, source, userId, onBack, onOpenAlbum, onGo
 
   const [renaming, setRenaming] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const open: Photo | null = list.find((p) => p.id === openId) ?? null;
 
@@ -57,7 +59,12 @@ export function AlbumDetail({ albumId, source, userId, onBack, onOpenAlbum, onGo
             {onDevice ? " · on this device" : " · in your account"}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {!onDevice && (
+            <PrimaryButton onClick={() => setSharing(true)} className="!px-4 !py-2 text-sm">
+              <Send className="size-4" /> Share
+            </PrimaryButton>
+          )}
           <SecondaryButton onClick={() => setRenaming(true)} className="!px-4 !py-2 text-sm">
             <Pencil className="size-4" /> Rename
           </SecondaryButton>
@@ -135,6 +142,7 @@ export function AlbumDetail({ albumId, source, userId, onBack, onOpenAlbum, onGo
         onClose={() => setOpenId(null)}
       />
 
+      {!onDevice && <ShareDialog open={sharing} album={album} onClose={() => setSharing(false)} />}
       <NameDialog
         open={renaming}
         title="Rename album"

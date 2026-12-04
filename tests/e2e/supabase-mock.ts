@@ -1,4 +1,6 @@
 import type { BrowserContext, Route } from "@playwright/test";
+import { createHash, randomUUID } from "node:crypto";
+import { handle as sharedPhotosFunction } from "../../supabase/functions/shared-photos/handler";
 
 /**
  * A small stand-in for Supabase, answering the e2e build's fake host
@@ -29,6 +31,8 @@ export interface MockOptions {
   googleDisabled?: boolean;
   /** Photos per account (the real database says 100). */
   photoLimit?: number;
+  /** Pretend the shared-photos Edge Function isn't deployed. */
+  noShareFunction?: boolean;
 }
 
 type Row = Record<string, unknown> & { id: string; owner_id: string };
@@ -68,6 +72,9 @@ export class SupabaseMock {
   uploads = 0;
   /** Photos per account (the real database says 100). */
   photoLimit: number;
+  shares: Row[] = [];
+  /** Signed URL tokens → { path, expires }. */
+  signed = new Map<string, { path: string; expires: number }>();
   private seq = 0;
   private opts: MockOptions;
 
@@ -247,6 +254,38 @@ export class SupabaseMock {
         return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*" } });
       }
     }
+    // ---- Shared albums: open to anyone holding a link
+    if (path === "/rest/v1/rpc/shared_album") {
+      const r = this.sharedAlbum(String(body.p_token ?? ""));
+      return SupabaseMock.json(route, r.status, r.body);
+    }
+    if (path === "/functions/v1/shared-photos") {
+      if (this.opts.noShareFunction) return route.fulfill({ status: 404, contentType: "text/plain", headers: { "access-control-allow-origin": "*" }, body: "Function not found" });
+      const res = await sharedPhotosFunction(new Request(req.url(), { method, headers: { "content-type": "application/json" }, body: method === "POST" ? (req.postData() ?? "") : undefined }), {
+        paths: async (token) => {
+          const r = this.shareFor(token);
+          if ("error" in r) return { data: null, error: { message: r.error } };
+          return { data: this.photos.filter((p) => p.album_id === r.share.album_id && p.file_ready).map((p) => ({ id: p.id, storage_path: String(p.storage_path) })), error: null };
+        },
+        sign: async (paths, seconds) => ({
+          data: paths.map((p) => {
+            const t = randomUUID();
+            this.signed.set(t, { path: p, expires: Date.now() + seconds * 1000 });
+            return { path: p, signedUrl: `${SUPABASE}/storage/v1/object/sign/photos/${p}?token=${t}` };
+          }),
+          error: null,
+        }),
+      });
+      return route.fulfill({ status: res.status, headers: Object.fromEntries(res.headers), body: Buffer.from(await res.arrayBuffer()) });
+    }
+    if (path.startsWith("/storage/v1/object/sign/photos/") && method === "GET") {
+      const s = this.signed.get(url.searchParams.get("token") ?? "");
+      const p = decodeURIComponent(path.replace("/storage/v1/object/sign/photos/", ""));
+      const file = s && s.path === p && s.expires > Date.now() ? this.files.get(p) : undefined;
+      if (!file) return SupabaseMock.json(route, 400, { statusCode: "400", error: "InvalidJWT", message: "invalid signature" });
+      return route.fulfill({ status: 200, contentType: "image/jpeg", headers: { "access-control-allow-origin": "*" }, body: file });
+    }
+
     // ---- REST + RPC + Storage for albums in the account
     if (path.startsWith("/rest/v1/") || path.startsWith("/storage/v1/")) {
       const u = this.fromToken(route);
@@ -262,6 +301,41 @@ export class SupabaseMock {
 
   // ---------------------------------------------------------------- albums in the account
 
+  /** A tiny valid JPEG, for seeding. */
+  static readonly JPEG = Buffer.from(
+    "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AVN//2Q==",
+    "base64",
+  );
+
+  /** Adds an account album with finished (uploaded) photos, as if backed up earlier. */
+  seedAlbum(owner: string, name: string, captions: string[]) {
+    const album: Row = { id: randomUUID(), owner_id: owner, name, is_default: false, cover_photo_id: null, created_at: this.now(), updated_at: this.now() };
+    this.albums.push(album);
+    captions.forEach((caption, i) => {
+      const id = randomUUID();
+      const path = `${owner}/${id}.jpg`;
+      this.photos.push({
+        id,
+        owner_id: owner,
+        album_id: album.id,
+        storage_path: path,
+        content_hash: createHash("sha256").update(`${name}-${i}`).digest("hex"),
+        caption,
+        style: "original",
+        shots: 3,
+        width: 1,
+        height: 1,
+        bytes: SupabaseMock.JPEG.length,
+        thumb: `data:image/jpeg;base64,${SupabaseMock.JPEG.toString("base64")}`,
+        taken_at: `2026-12-0${i + 1}T10:00:00.000Z`,
+        uploaded_at: this.now(),
+        file_ready: true,
+      });
+      this.files.set(path, SupabaseMock.JPEG);
+    });
+    return album;
+  }
+
   private now() {
     return new Date(Date.now() + ++this.seq).toISOString();
   }
@@ -275,9 +349,31 @@ export class SupabaseMock {
     return a;
   }
 
+  /** Same checks as share_for_token() in 0003_album_shares.sql. */
+  private shareFor(token: string): { share: Row } | { error: string } {
+    if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return { error: "share_not_found" };
+    const hash = createHash("sha256").update(token).digest("hex");
+    const share = this.shares.find((x) => x.token_hash === hash);
+    if (!share) return { error: "share_not_found" };
+    if (share.revoked_at || Date.parse(String(share.expires_at)) <= Date.now()) return { error: "share_expired" };
+    return { share };
+  }
+
+  private sharedAlbum(token: string) {
+    const r = this.shareFor(token);
+    if ("error" in r) return pgErr(r.error === "share_expired" ? 400 : 404, r.error === "share_expired" ? "P0001" : "P0002", r.error);
+    const album = this.albums.find((a) => a.id === r.share.album_id)!;
+    const owner = this.users.get(album.owner_id);
+    const photos = this.photos
+      .filter((p) => p.album_id === album.id && p.file_ready)
+      .sort((a, b) => String(b.taken_at).localeCompare(String(a.taken_at)))
+      .map((p) => ({ id: p.id, caption: p.caption, thumb: p.thumb, shots: p.shots, width: p.width, height: p.height, taken_at: p.taken_at }));
+    return { status: 200, body: { album: album.name, from: owner?.displayName ?? "A friend", expires_at: r.share.expires_at, photos } };
+  }
+
   /** What a signed-in account may see: only its own rows (RLS). */
   private table(name: string, owner: string) {
-    const all = name === "albums" ? this.albums : name === "photos" ? this.photos : null;
+    const all = name === "albums" ? this.albums : name === "photos" ? this.photos : name === "album_shares" ? this.shares : null;
     return all && { all, mine: all.filter((r) => r.owner_id === owner) };
   }
 
@@ -304,6 +400,16 @@ export class SupabaseMock {
     }
     if (method === "POST") {
       // owner_id always from the token, whatever the request says
+      if (name === "album_shares") {
+        if (!this.albums.some((a) => a.id === body.album_id && a.owner_id === owner)) return pgErr(409, "23503", "foreign key violation");
+        const exp = Date.parse(String(body.expires_at));
+        if (!(exp > Date.now() + 3_500_000 && exp < Date.now() + 30 * 86_400_000 + 60_000)) return pgErr(400, "23514", "share_expiry_invalid");
+        if (this.shares.filter((x) => x.album_id === body.album_id && !x.revoked_at && Date.parse(String(x.expires_at)) > Date.now()).length >= 10)
+          return pgErr(400, "P0001", "share_limit_reached");
+        const row: Row = { id: crypto.randomUUID(), owner_id: owner, album_id: String(body.album_id), token_hash: String(body.token_hash), expires_at: new Date(exp).toISOString(), revoked_at: null, created_at: this.now() };
+        this.shares.push(row);
+        return out([row]);
+      }
       if (name === "albums") {
         const row: Row = { id: crypto.randomUUID(), name: String(body.name), is_default: false, cover_photo_id: null, created_at: this.now(), updated_at: this.now(), owner_id: owner };
         this.albums.push(row);
@@ -330,6 +436,10 @@ export class SupabaseMock {
     if (method === "PATCH") {
       const rows = t.mine.filter((r) => matches(r, params));
       for (const r of rows) {
+        if (name === "album_shares") {
+          if (body.revoked_at && !r.revoked_at) r.revoked_at = new Date().toISOString();
+          continue;
+        }
         if (name === "albums") {
           if (typeof body.name === "string") r.name = body.name;
           if ("cover_photo_id" in body) {
@@ -376,6 +486,7 @@ export class SupabaseMock {
         for (const p of inside) p.album_id = fallback.id;
       }
       this.albums = this.albums.filter((a) => a !== target);
+      this.shares = this.shares.filter((x) => x.album_id !== target.id);
       return { status: 200, body: paths };
     }
     if (fn === "mark_photo_uploaded") {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-export type Route = "home" | "booth" | "album" | "account";
+export type Route = "home" | "booth" | "album" | "account" | "shared";
 
 interface Location {
   route: Route;
@@ -11,7 +11,7 @@ function read(): Location {
   const raw = window.location.hash.replace(/^#\/?/, "");
   const [path, query = ""] = raw.split("?");
   // "studio" is the old name of the booth: keep old invite links working.
-  const route: Route = path === "booth" || path === "studio" ? "booth" : path === "album" ? "album" : path === "account" ? "account" : "home";
+  const route: Route = path === "booth" || path === "studio" ? "booth" : path === "album" ? "album" : path === "account" ? "account" : path === "shared" ? "shared" : "home";
   return { route, params: new URLSearchParams(query) };
 }
 

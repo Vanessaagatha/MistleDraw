@@ -84,7 +84,7 @@ export function BackupPanel({
                 </SecondaryButton>
               )}
               <p className="min-w-0 flex-1 text-xs text-ink/60">
-                {n(pending.length)} not backed up yet. Copies go to “{album.name}” in your private account; they stay on this device too.
+                {n(pending.length)} not backed up yet. Copies go to “{album.name}” in your private account (where you can also share it with a link); they stay on this device too.
               </p>
             </div>
           )}

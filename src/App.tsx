@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { lazy, Suspense, useState } from "react";
 import { AlbumPage } from "./components/album/AlbumPage";
 import { ImportPrompt } from "./components/album/ImportPrompt";
+import { SharedAlbumPage } from "./components/share/SharedAlbumPage";
 import { AccountPage } from "./components/auth/AccountPage";
 import { AuthProvider } from "./components/auth/AuthProvider";
 import { BoothHome } from "./components/home/BoothHome";
@@ -55,6 +56,8 @@ export default function App() {
                 clearRoomParam={() => navigate("booth")}
               />
             </Suspense>
+          ) : route === "shared" ? (
+            <SharedAlbumPage token={params.get("t") ?? ""} onHome={() => navigate("home")} />
           ) : route === "account" ? (
             <AccountPage onGo={go} />
           ) : route === "album" ? (
@@ -70,7 +73,7 @@ export default function App() {
         </motion.div>
       </AnimatePresence>
       <Curtains state={curtain} />
-      <ImportPrompt autoOpen={route !== "booth"} onOpenAccount={() => navigate("album", { in: "account" })} />
+      <ImportPrompt autoOpen={route !== "booth" && route !== "shared"} onOpenAccount={() => navigate("album", { in: "account" })} />
     </AuthProvider>
   );
 }

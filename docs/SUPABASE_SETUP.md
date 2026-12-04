@@ -29,6 +29,27 @@ account** (enforced by the database). Check: **Storage** shows a bucket `photos`
 
 Until this is run, "Back up" says "Backups aren't set up on the server yet" and nothing else changes.
 
+## 1c. Sharing albums with a link (5 minutes)
+
+1. **SQL Editor** → New query → paste [`supabase/migrations/0003_album_shares.sql`](../supabase/migrations/0003_album_shares.sql) → **Run**
+   (after 0002). Safe to run again.
+2. **Edge Functions** → **Deploy a new function** → **Via Editor**. Name it exactly `shared-photos`.
+   Replace the sample code with [`supabase/functions/shared-photos/index.ts`](../supabase/functions/shared-photos/index.ts),
+   add a second file named `handler.ts` with [`supabase/functions/shared-photos/handler.ts`](../supabase/functions/shared-photos/handler.ts),
+   then **Deploy**. (With the Supabase CLI: `supabase functions deploy shared-photos --no-verify-jwt`.)
+3. Open the function → **Details** (or Settings) → switch **off** "Verify JWT" / "Enforce JWT verification" → Save.
+   People who open a shared link aren't signed in; the function checks the link itself.
+
+Nothing to configure: Supabase gives the function its own URL and service-role key on the server. The
+service-role key never goes in the app or this repository.
+
+What it does: a link holds a random token (only its SHA-256 is stored). It works for 1, 7 or 30 days, or until
+you press **Turn off** (for good). With a live link anyone can see that one album's previews and captions and
+who shared it (display name only). Full-size photos come from the function as **5-minute signed URLs**.
+Nothing else is reachable. Up to 10 working links per album; deleting the album removes its links.
+
+Without step 2 the shared page still shows previews and captions, and says full-size photos aren't available yet.
+
 ## 2. Website addresses (URL configuration)
 
 Supabase → **Authentication → URL Configuration**:
@@ -79,7 +100,9 @@ On the live site: **Sign in → Create account** with your email → open the li
 - `src/lib/auth/client.ts`: lazy Supabase client, PKCE flow (`?code=…` comes back before the `#/…` hash route).
 - `src/components/auth/AuthProvider.tsx`: exchanges the code, handles `?flow=signup|recovery`, cleans the address.
 - `src/lib/cloud/cloudStore.ts`: albums/photos in the account (PostgREST + Storage, own sign-in, never sends an owner id).
-- `supabase/tests/profiles_test.sql` and `cloud_albums_test.sql`: permission tests. Run locally against a plain Postgres:
-  `psql -v ON_ERROR_STOP=1 -d <db> -f supabase/tests/_local_auth_stub.sql -f supabase/migrations/0001_profiles.sql -f supabase/migrations/0002_cloud_albums.sql -f supabase/tests/profiles_test.sql -f supabase/tests/cloud_albums_test.sql`
+- `src/lib/cloud/shares.ts`: links (token in the browser, hash in the database), the shared album, signed URLs.
+- `supabase/functions/shared-photos/`: `handler.ts` (tested in `tests/unit/sharedPhotosFunction.spec.ts`) + `index.ts` (Deno entry).
+- `supabase/tests/profiles_test.sql`, `cloud_albums_test.sql` and `album_shares_test.sql`: permission tests. Run locally against a plain Postgres:
+  `psql -v ON_ERROR_STOP=1 -d <db> -f supabase/tests/_local_auth_stub.sql -f supabase/migrations/0001_profiles.sql -f supabase/migrations/0002_cloud_albums.sql -f supabase/migrations/0003_album_shares.sql -f supabase/tests/profiles_test.sql -f supabase/tests/cloud_albums_test.sql -f supabase/tests/album_shares_test.sql`
   (the stub imitates Supabase's `auth` and `storage` schemas; never run it on the real project).
 - E2E tests never call the real project: `.env.e2e` points at `http://supabase.test`, answered by `tests/e2e/supabase-mock.ts`.
