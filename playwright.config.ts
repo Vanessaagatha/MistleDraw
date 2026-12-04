@@ -11,7 +11,13 @@ export const fakeCamera = (video: "draw.y4m" | "hand.y4m") => [
 export const BASE_URL = "http://localhost:4180";
 
 export default defineConfig({
-  testDir: "tests/e2e",
+  testDir: "tests",
+  projects: [
+    // Plain logic in Node (no browser), e.g. the album store on an in-memory IndexedDB.
+    { name: "unit", testDir: "tests/unit" },
+    // The real app in Chromium with a fake webcam.
+    { name: "e2e", testDir: "tests/e2e" },
+  ],
   timeout: 150_000,
   expect: { timeout: 20_000 },
   // Hand tracking is CPU-heavy (software WebGL in CI): run one test at a time.

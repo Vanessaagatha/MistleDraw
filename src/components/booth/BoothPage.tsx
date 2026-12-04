@@ -39,7 +39,8 @@ export function BoothPage({
   clearRoomParam,
 }: {
   onHome: () => void;
-  onAlbum: () => void;
+  /** Opens My Album, or one album when an id is given. */
+  onAlbum: (albumId?: string) => void;
   roomParam: string | null;
   /** Arrived from "Draw Together" in the main navigation: open the invite panel straight away. */
   openInvite?: boolean;
@@ -212,7 +213,7 @@ export function BoothPage({
             <SecondaryButton onClick={onHome} className="!px-3.5 !py-2" aria-label="Back to home">
               <ArrowLeft className="size-4" /> <span className="hidden sm:inline">Home</span>
             </SecondaryButton>
-            <IconButton label="My Album" onClick={onAlbum}>
+            <IconButton label="My Album" onClick={() => onAlbum()}>
               <Images className="size-5" />
             </IconButton>
           </nav>
@@ -396,6 +397,7 @@ export function BoothPage({
           shoot.start(timer, shotCount);
         }}
         onClose={shoot.cancel}
+        onOpenAlbum={(id) => onAlbum(id)}
       />
 
       <Toasts toasts={toasts} />

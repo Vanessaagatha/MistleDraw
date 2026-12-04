@@ -82,7 +82,7 @@ export function composeStrip(frames: HTMLCanvasElement[], date = new Date()): HT
   return canvas;
 }
 
-/** A small preview of the strip for the "featured strips" window (kept in localStorage). */
+/** A small JPEG preview of the strip (album lists and the home booth window). */
 export function thumbnail(strip: HTMLCanvasElement, width = 90): string {
   const c = document.createElement("canvas");
   c.width = width;

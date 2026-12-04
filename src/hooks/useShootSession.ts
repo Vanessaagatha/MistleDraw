@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { saveStripThumb } from "../lib/booth/gallery";
 import { canvasToBlob } from "../lib/booth/scene";
 import { composeStrip, thumbnail } from "../lib/booth/strip";
 
@@ -10,6 +9,10 @@ export interface PrintedStrip {
   url: string;
   width: number;
   height: number;
+  /** Frames in the strip. */
+  shots: number;
+  /** Small JPEG data URL, used when the strip is saved to an album. */
+  thumb: string;
 }
 
 export interface ShootState {
@@ -71,8 +74,9 @@ export function useShootSession(capture: () => HTMLCanvasElement) {
     const strip = composeStrip(frames);
     const blob = await canvasToBlob(strip, "image/jpeg", 0.9);
     if (!alive()) return;
-    saveStripThumb(thumbnail(strip));
-    setState((s) => ({ ...s, phase: "done", strip: { blob, url: URL.createObjectURL(blob), width: strip.width, height: strip.height } }));
+    // Nothing is kept automatically: the strip is saved only when the person presses "Save to album".
+    const printed = { blob, url: URL.createObjectURL(blob), width: strip.width, height: strip.height, shots: frames.length, thumb: thumbnail(strip, 180) };
+    setState((s) => ({ ...s, phase: "done", strip: printed }));
   }, []);
 
   const cancel = useCallback(() => {

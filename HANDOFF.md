@@ -10,8 +10,9 @@ It describes what exists, how the code is organised, and the rules to keep.
 **MistleDraw — "Draw Your Christmas Magic."** A Christmas photobooth web app. You step into a hand-drawn booth, your webcam shows you, and you **draw in the air with your index finger** (hand tracking in the browser). You take **3 or 4 photos** with a timer; they become a **photo strip** (with your drawings in every frame) that "prints" out of a slot. Friends can join with an invite link and **draw together live**.
 
 - Repo: https://github.com/Vanessaagatha/MistleDraw (branch `main`, auto-deploys to Vercel)
-- **In progress:** the memory-platform roadmap (albums, accounts, cloud, sharing), phase by phase on branch `feature/memory-platform`. Merge to `main` only after approval. Phase 1 (tests in repo, palette, navigation) is done.
-- Hosting: Vercel (project `mistledraw`, Hobby). No backend, no database, no accounts, no paid APIs.
+- **In progress:** the memory-platform roadmap (albums, accounts, cloud, sharing), phase by phase on branch `feature/memory-platform`. Merge to `main` only after approval. Phase 1 (tests in repo, palette, navigation) is merged. Phase 2 (albums on this device) is done on the branch.
+- **Decisions made:** doodle look = on-device filter (later phase; frame/stickers like the reference, no AI upload) · deleting an album moves its photos to "My Christmas Memories" unless "Also delete the photos" is ticked · cloud limit 100 photos per account (Supabase free storage is ~1 GB) · sign-in = Google first, email second.
+- Hosting: Vercel (project `mistledraw`, Hobby). No backend yet, no accounts, no paid APIs. Albums live in the browser (IndexedDB).
 - Everything camera-related runs **locally in the browser**. Video is never uploaded or sent to friends.
 
 ## 2. Tech stack (exact versions)
@@ -41,7 +42,11 @@ No router library (tiny hash router). No state library. No backend.
    - **Air drawing switch** ("Draw" / "Drawing off", next to the ink colours, remembered in localStorage `mistledraw:draw`). Off = a plain photobooth: hand tracking pauses, no cursor or gesture guide, the shutter still works. Existing drawings stay until **Clear** (trash icon) removes them; **Undo** removes your last stroke.
    - **Shots 3 | 4** switch (remembered in localStorage) + frame tiles. **Timer Off / 3s / 5s / 10s.** Red **shutter** starts the session: per shot countdown → "Pose!" → flash → thumbnail fills the tile → "Next pose!".
    - **Print-out**: the strip slides out of a doodle printer slot and develops from sepia to colour. Actions: **Download** (JPEG), **Share** (Web Share API, phones), **Take another**, Back.
-4. **My Album (`#/album`)**: titled "My Christmas Memories". Today it shows the small strip previews this browser keeps (localStorage), with an honest note that full-size albums are coming. Empty state links into the booth.
+4. **Saving and My Album.** Nothing is kept automatically. On the print-out, **Save to album** (album picker, default "My Christmas Memories", or "+ New album…") stores the full-size JPEG in IndexedDB on this device; "Saved in …" then links to the album. The same image is never stored twice (SHA-256 content hash).
+   - `#/album`: the shelf of albums (taped scrapbook covers, photo counts, "New album") + a storage note with usage. Older localStorage previews (from before albums) appear under "Earlier previews" with a Remove button.
+   - `#/album?a=<id>`: one album: strips hang from a string; Rename; Delete album (not the default one): photos move to the default album unless "Also delete the photos" is ticked.
+   - Photo viewer: full-size image, caption (≤200 chars), Set as cover, Download (`mistledraw-<album>-<yyyymmddhhmm>.jpg`), Move to album, Delete photo (confirm).
+   - The home booth window shows the newest saved strips.
 5. **Draw together**: "Draw together" → name → "Create invite link" → share link (`#/booth?room=mistle-xxxxxxxx`, copy or WhatsApp). Up to 6 people. Everyone draws on their own camera; strokes and named cursors sync live. Join/leave/clear toasts; the host can end the session. Old links `#/studio?room=…` still work. The nav's **Draw Together** opens `#/booth?invite=1`, which opens the invite panel (the param is dropped after use).
 
 ## 4. Architecture
@@ -61,6 +66,8 @@ webcam ─▶ <video> ─▶ MediaPipe HandLandmarker (21 landmarks per frame)
                          │
        useShootSession: capture frame (renderScene) ×3/4 → composeStrip → JPEG
 ```
+
+Albums (`lib/album/`): `db.ts` is a tiny IndexedDB wrapper (database `mistledraw` v1; stores `albums`, `photos` (metadata + small preview, indexes `albumId`, `contentHash`), `files` (full JPEG blob by photo id), so lists never load every JPEG). `albumStore.ts` has all operations (create/rename/delete album, save/caption/cover/move/delete photo, recent photos), validates names (1–60) and captions (≤200), turns "disk full" into a friendly message, asks `navigator.storage.persist()` after the first save, and notifies listeners in this tab and other tabs (BroadcastChannel). `hooks/useAlbums.ts` re-queries on every change. Writes resolve only after the transaction commits. Never `await` non-IndexedDB work (hashing, fetch) inside `tx()`: it would end the transaction early.
 
 Key ideas:
 - **Separation:** `src/lib/**` is plain TypeScript (no React). Hooks own lifecycles. Components are UI only.
@@ -92,13 +99,14 @@ src/
   lib/vision/   handTracker.ts (load + detect, monotonic timestamps) · gestures.ts · oneEuroFilter.ts · types.ts
   lib/drawing/  types.ts · strokeStore.ts · penEngine.ts · geometry.ts · render.ts (glow stroke)
   lib/booth/    scene.ts (renderScene: camera + strokes into any canvas; downloadBlob) · strip.ts (composeStrip, thumbnail)
-                gallery.ts (last 5 strip thumbnails in localStorage)
+                gallery.ts (legacy: old localStorage previews, read + remove only)
   lib/collab/   protocol.ts · room.ts (CollabRoom) · errors.ts
-  hooks/        useCamera · useHandTracking · useDrawingEngine · useShootSession · useCollab · useIdentity · useToasts · useHashRoute
+  lib/album/    db.ts (IndexedDB wrapper) · albumStore.ts (all album operations) · format.ts
+  hooks/        useAlbums (useAlbumList, useAlbumPhotos, useRecentThumbs) · useCamera · useHandTracking · useDrawingEngine · useShootSession · useCollab · useIdentity · useToasts · useHashRoute
   components/
     home/       BoothHome · DoodleBooth (the SVG) · InfoSheet · Curtains
-    album/      AlbumPage (#/album)
-    booth/      BoothPage (main screen) · BoothControls · ShotTiles · PrintOut
+    album/      AlbumPage · AlbumShelf · AlbumDetail · PhotoViewer · NameDialog
+    booth/      BoothPage (main screen) · BoothControls · ShotTiles · PrintOut · SaveToAlbum
     studio/     Stage (video + 2 canvases) · GestureCoach · TrackingStatus · SettingsPanel · InvitePanel · JoinDialog
                 Participants · Dialog · Toasts · StudioMessage (camera/model messages)
     effects/    Snowfall (tone "light" | "dark")
@@ -148,7 +156,9 @@ Vercel: import the repo; Vite defaults (build `npm run build`, output `dist`). N
 - builds the app with `.env.e2e` (`npm run build:e2e` → `dist-e2e/`), which points collaboration at a **local PeerJS server** (`tests/peer-server.mjs`, port 9000), and serves it on port 4180.
 - runs full Chromium (`channel: "chromium"`, needed for the camera-permission tests) with a fake camera, so real MediaPipe detection, drawing, strips and errors are exercised.
 
-Specs: home, nav, palette, tracking, drawing, drawing-toggle, strip (3/4 shots, download), camera cleanup, model error, permission denied, no camera, collab (two browsers), mobile.
+Unit tests (`tests/unit`, run in Node by the `unit` project with `fake-indexeddb`): the album store (default album, validation, duplicates, cover fallback, delete/move, notifications). `npm run test:unit` runs only these.
+
+E2E specs: home, nav, palette, album, tracking, drawing, drawing-toggle, strip (3/4 shots, download), camera cleanup, model error, permission denied, no camera, collab (two browsers), mobile.
 
 **Not covered:** a live hand on a real webcam (lighting, angles), the public PeerJS cloud server, real-world networks (strict NATs), Safari/iOS, and the Share button on real phones.
 
@@ -156,7 +166,7 @@ Specs: home, nav, palette, tracking, drawing, drawing-toggle, strip (3/4 shots, 
 
 - Peer-to-peer works best for 2–6 people; strict school/office networks can block it. The session lives in the host's tab.
 - Only "point" draws; pinch and fist are detected but unused.
-- Only the strip thumbnails are kept (localStorage). Full strips go to downloads.
+- Albums live only in this browser. Clearing site data deletes them; Safari can evict storage of sites you haven't visited for a while (we request persistence, but browsers may refuse). Cloud backup comes in Phase 4.
 - Fonts come from Google Fonts (network).
 
 ## 11. Ideas / roadmap (not built yet)

@@ -46,14 +46,14 @@ export default function App() {
             <Suspense fallback={<BoothFallback />}>
               <BoothPage
                 onHome={() => navigate("home")}
-                onAlbum={() => navigate("album")}
+                onAlbum={(id) => navigate("album", id ? { a: id } : undefined)}
                 roomParam={room}
                 openInvite={params.get("invite") === "1"}
                 clearRoomParam={() => navigate("booth")}
               />
             </Suspense>
           ) : route === "album" ? (
-            <AlbumPage onGo={go} />
+            <AlbumPage albumId={params.get("a")} onGo={go} onOpenAlbum={(id) => navigate("album", id ? { a: id } : undefined)} />
           ) : (
             <BoothHome onEnter={() => enterBooth()} onGo={go} />
           )}

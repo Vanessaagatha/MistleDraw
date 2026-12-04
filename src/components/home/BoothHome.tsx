@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useRecentThumbs } from "../../hooks/useAlbums";
 import { loadStripThumbs } from "../../lib/booth/gallery";
 import { Snowfall } from "../effects/Snowfall";
 import { MainNav, type NavTarget } from "../ui/MainNav";
@@ -7,7 +8,10 @@ import { InfoSheet, type InfoTab } from "./InfoSheet";
 
 /** Home: a hand-drawn Christmas photobooth that draws itself, with an "enter" sign. */
 export function BoothHome({ onEnter, onGo }: { onEnter: () => void; onGo: (to: NavTarget) => void }) {
-  const [strips] = useState(loadStripThumbs);
+  // The booth window shows your newest saved strips (or, before any, the older previews).
+  const saved = useRecentThumbs(5);
+  const [legacy] = useState(loadStripThumbs);
+  const strips = saved.length ? saved : legacy;
   const [info, setInfo] = useState<InfoTab | null>(null);
 
   return (

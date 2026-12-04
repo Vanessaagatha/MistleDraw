@@ -12,7 +12,9 @@ MistleDraw is a Christmas-themed web app where you draw in the air with your han
 - Home · Enter the Booth · My Album · Draw Together: a pill bar on wide screens, a tab bar on phones, and a compact Home/Album nav inside the booth
 
 **My Album**
-- "My Christmas Memories": previews of your latest strips kept in this browser (full-size albums are coming)
+- **Save to album** on the print-out keeps the full-size strip on this device (IndexedDB). Nothing is saved without pressing it, and nothing is uploaded
+- Albums: "My Christmas Memories" plus your own; create, rename, delete (photos move to the default album unless you choose to delete them)
+- Photos: caption, set as album cover, move, download, delete; the same strip is never stored twice
 
 **The doodle booth (home)**
 - An original hand-drawn Christmas photobooth that draws itself line by line when the site loads (sign, lights, snow, curtain, stool, mirror, wreath, candy cane, hot cocoa)
@@ -70,7 +72,8 @@ Both folders are generated and git-ignored. If the model can't be downloaded at 
 | `npm run preview` | Serve the production build locally |
 | `npm run typecheck` | TypeScript only |
 | `npm run lint` | Lint with oxlint |
-| `npm run test:e2e` | End-to-end tests (Playwright, fake webcam video, local PeerJS server) |
+| `npm run test:e2e` | All tests: unit (Node) + end-to-end (Playwright, fake webcam video, local PeerJS server) |
+| `npm run test:unit` | Unit tests only (album store on an in-memory IndexedDB) |
 | `npm run test:videos` | Build the fake webcam videos only |
 
 ### Tests
@@ -142,10 +145,11 @@ src/
   lib/drawing/   types · strokeStore · penEngine · geometry · render
   lib/booth/     scene (render a frame) · strip (compose the strip) · gallery (recent strips)
   lib/collab/    protocol · room · errors
+  lib/album/     db (IndexedDB) · albumStore (albums + photos)
   hooks/         useCamera · useHandTracking · useDrawingEngine · useShootSession · useCollab · useIdentity · useToasts · useHashRoute
   components/
     home/        BoothHome · DoodleBooth · InfoSheet · Curtains
-    album/       AlbumPage
+    album/       AlbumPage · AlbumShelf · AlbumDetail · PhotoViewer · NameDialog
     booth/       BoothPage · BoothControls · ShotTiles · PrintOut
     studio/      Stage · GestureCoach · TrackingStatus · SettingsPanel · InvitePanel · JoinDialog · Participants · Dialog · Toasts · StudioMessage
     effects/     Snowfall
@@ -157,7 +161,7 @@ src/
 
 - Video frames go from your camera to MediaPipe inside your browser tab. They are never uploaded, stored or sent to friends.
 - In a shared session, only strokes, cursor positions and your chosen name travel, directly between browsers. The signaling server only helps browsers find each other.
-- Strips are created in your browser and saved to your own downloads. Small previews of your last 5 strips stay in this browser's storage for the booth window.
+- Strips are created in your browser. They are kept only if you press **Save to album** (stored in this browser, on this device) or **Download**. Clearing your browser's site data deletes saved albums.
 
 ## Troubleshooting
 

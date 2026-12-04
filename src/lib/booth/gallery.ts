@@ -1,7 +1,10 @@
 const KEY = "mistledraw:strips";
 const MAX = 5;
 
-/** Your last few strips, as small thumbnails, for the doodle booth's window. Stays on this device. */
+/**
+ * Legacy: before albums, the booth kept tiny previews of the last 5 strips in localStorage.
+ * Nothing writes them any more; they are shown under "Earlier previews" in My Album until removed.
+ */
 export function loadStripThumbs(): string[] {
   try {
     const parsed = JSON.parse(localStorage.getItem(KEY) ?? "[]");
@@ -11,10 +14,10 @@ export function loadStripThumbs(): string[] {
   }
 }
 
-export function saveStripThumb(dataUrl: string) {
+export function clearStripThumbs() {
   try {
-    localStorage.setItem(KEY, JSON.stringify([dataUrl, ...loadStripThumbs()].slice(0, MAX)));
+    localStorage.removeItem(KEY);
   } catch {
-    /* storage full or blocked: the strip was still downloaded */
+    /* blocked storage: nothing to clear */
   }
 }

@@ -3,15 +3,18 @@ import { expect, test } from "@playwright/test";
 const THUMB =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAACCAYAAACZgbYnAAAAEUlEQVR42mN88P//fwYGBgYADGwD/2Z8v3AAAAAASUVORK5CYII=";
 
-test("main nav: home → album (empty) → booth, with the current page marked", async ({ page }) => {
+test("main nav: home → album shelf → booth, with the current page marked", async ({ page }) => {
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Main" });
   await expect(page.getByTestId("nav-home")).toHaveAttribute("aria-current", "page");
 
   await page.getByTestId("nav-album").click();
   await expect(page).toHaveURL(/#\/album$/);
-  await expect(page.getByRole("heading", { name: "My Christmas Memories" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your albums" })).toBeVisible();
   await expect(page.getByTestId("nav-album")).toHaveAttribute("aria-current", "page");
+  // The default album exists from the start, empty.
+  await page.getByRole("button", { name: "My Christmas Memories, 0 photos" }).click();
+  await expect(page.getByRole("heading", { name: "My Christmas Memories" })).toBeVisible();
   await expect(page.getByTestId("album-empty")).toBeVisible();
 
   await page.getByTestId("album-empty").getByRole("button", { name: "Enter the Booth" }).click();
@@ -26,11 +29,17 @@ test("main nav: home → album (empty) → booth, with the current page marked",
   await expect(page).toHaveURL(/#\/$/);
 });
 
-test("album shows the strip previews kept in this browser", async ({ page }) => {
-  await page.addInitScript((t) => localStorage.setItem("mistledraw:strips", JSON.stringify([t, t, t])), THUMB);
+test("older strip previews (from before albums) are shown and can be removed", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate((t) => localStorage.setItem("mistledraw:strips", JSON.stringify([t, t, t])), THUMB);
   await page.goto("/#/album");
-  await expect(page.getByTestId("album-strips").getByRole("img")).toHaveCount(3);
-  await expect(page.getByText("kept only in this browser")).toBeVisible();
+  const older = page.getByRole("region", { name: "Earlier previews" });
+  await expect(older.getByRole("img")).toHaveCount(3);
+  await expect(page.getByTestId("storage-note")).toContainText("saved only in this browser");
+  await older.getByRole("button", { name: "Remove" }).click();
+  await expect(older).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Earlier previews" })).toHaveCount(0);
 });
 
 test("Draw Together opens the booth with the invite panel", async ({ page }) => {

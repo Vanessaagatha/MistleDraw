@@ -14,7 +14,8 @@
     "preview": "vite preview",
     "build:e2e": "node scripts/prepare-mediapipe.mjs && vite build --mode e2e --outDir dist-e2e --emptyOutDir",
     "test:e2e": "playwright test",
-    "test:videos": "node tests/fixtures/build-videos.mjs"
+    "test:videos": "node tests/fixtures/build-videos.mjs",
+    "test:unit": "playwright test --project=unit"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.2.3",
@@ -31,6 +32,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "fake-indexeddb": "6.2.8",
     "oxlint": "^1.94.0",
     "peer": "1.0.2",
     "tailwindcss": "^4.3.5",

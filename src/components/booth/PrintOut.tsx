@@ -4,7 +4,8 @@ import { Download, RotateCcw, Share2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { PrintedStrip } from "../../hooks/useShootSession";
 import { downloadBlob } from "../../lib/booth/scene";
-import { PrimaryButton, SecondaryButton } from "../ui/Buttons";
+import { SecondaryButton } from "../ui/Buttons";
+import { SaveToAlbum } from "./SaveToAlbum";
 
 const fileName = () => `mistledraw-strip-${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "")}.jpg`;
 
@@ -15,12 +16,14 @@ export function PrintOut({
   frames,
   onAgain,
   onClose,
+  onOpenAlbum,
 }: {
   open: boolean;
   strip: PrintedStrip | null;
   frames: number;
   onAgain: () => void;
   onClose: () => void;
+  onOpenAlbum: (albumId: string) => void;
 }) {
   // Each new strip develops again: remember which strip has finished developing.
   const [developedUrl, setDevelopedUrl] = useState<string | null>(null);
@@ -107,9 +110,10 @@ export function PrintOut({
               <p className="hand text-4xl font-bold leading-none text-berry">Your strip is ready!</p>
               <p className="mt-2 text-sm text-ink/70">{frames === 3 ? "Three" : "Four"} frames of Christmas magic. Save it, share it, or strike another pose.</p>
               <div className="mt-5 flex flex-col gap-2.5">
-                <PrimaryButton onClick={() => strip && downloadBlob(strip.blob, fileName())} disabled={!strip} className="w-full">
-                  <Download className="size-5" /> Download strip
-                </PrimaryButton>
+                <SaveToAlbum key={strip?.url ?? "none"} strip={strip} onOpenAlbum={onOpenAlbum} />
+                <SecondaryButton onClick={() => strip && downloadBlob(strip.blob, fileName())} disabled={!strip} className="w-full">
+                  <Download className="size-4" /> Download strip
+                </SecondaryButton>
                 {canShare && (
                   <SecondaryButton onClick={share} className="w-full">
                     <Share2 className="size-4" /> Share
