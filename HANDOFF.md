@@ -38,6 +38,7 @@ No router library (tiny hash router). No state library. No backend.
 3. **Booth: "Strike a Pose"**: camera in an inked rounded frame on candy-cane wallpaper.
    - ☝️ **Point** (index finger up, others curled) = pen down; ✋ **any other pose** = pen up. A live gesture guide shows which is detected.
    - Ink colours (5), undo (button + Ctrl/Cmd+Z), clear (with confirmation), mirror toggle, camera toggle, settings (webcam choice, steadiness, hand-skeleton overlay, live fps/ms/GPU-CPU).
+   - **Air drawing switch** ("Draw" / "Drawing off", next to the ink colours, remembered in localStorage `mistledraw:draw`). Off = a plain photobooth: hand tracking pauses, no cursor or gesture guide, the shutter still works. Existing drawings stay until **Clear** (trash icon) removes them; **Undo** removes your last stroke.
    - **Shots 3 | 4** switch (remembered in localStorage) + frame tiles. **Timer Off / 3s / 5s / 10s.** Red **shutter** starts the session: per shot countdown → "Pose!" → flash → thumbnail fills the tile → "Next pose!".
    - **Print-out**: the strip slides out of a doodle printer slot and develops from sepia to colour. Actions: **Download** (JPEG), **Share** (Web Share API, phones), **Take another**, Back.
 4. **My Album (`#/album`)**: titled "My Christmas Memories". Today it shows the small strip previews this browser keeps (localStorage), with an honest note that full-size albums are coming. Empty state links into the booth.
@@ -147,7 +148,7 @@ Vercel: import the repo; Vite defaults (build `npm run build`, output `dist`). N
 - builds the app with `.env.e2e` (`npm run build:e2e` → `dist-e2e/`), which points collaboration at a **local PeerJS server** (`tests/peer-server.mjs`, port 9000), and serves it on port 4180.
 - runs full Chromium (`channel: "chromium"`, needed for the camera-permission tests) with a fake camera, so real MediaPipe detection, drawing, strips and errors are exercised.
 
-Specs: home, nav, palette, tracking, drawing, strip (3/4 shots, download), camera cleanup, model error, permission denied, no camera, collab (two browsers), mobile.
+Specs: home, nav, palette, tracking, drawing, drawing-toggle, strip (3/4 shots, download), camera cleanup, model error, permission denied, no camera, collab (two browsers), mobile.
 
 **Not covered:** a live hand on a real webcam (lighting, angles), the public PeerJS cloud server, real-world networks (strict NATs), Safari/iOS, and the Share button on real phones.
 

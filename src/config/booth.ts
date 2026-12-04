@@ -22,3 +22,22 @@ export function saveShotCount(n: ShotCount) {
     /* not remembered in private mode — fine */
   }
 }
+
+const DRAW_KEY = "mistledraw:draw";
+
+/** Air drawing on/off (off = a plain photobooth: no hand tracking, no pen). Remembered on this device. */
+export function loadDrawingOn(): boolean {
+  try {
+    return localStorage.getItem(DRAW_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
+export function saveDrawingOn(on: boolean) {
+  try {
+    localStorage.setItem(DRAW_KEY, on ? "on" : "off");
+  } catch {
+    /* not remembered in private mode — fine */
+  }
+}

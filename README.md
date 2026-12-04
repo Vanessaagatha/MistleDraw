@@ -23,6 +23,7 @@ MistleDraw is a Christmas-themed web app where you draw in the air with your han
 **Inside the booth: "Strike a Pose"**
 - Your camera in an inked frame on candy-cane wallpaper; a glowing brush follows your fingertip
 - ☝️ **Point** to draw, ✋ **open your hand** to lift; undo (or Ctrl/Cmd+Z), clear, 5 ink colours; a live gesture guide
+- **Draw / Drawing off** switch: turn air drawing off for plain photos (hand tracking pauses). The trash button clears any drawing
 - **Shutter + timer (Off / 3s / 5s / 10s):** 4 shots, each with a countdown, "Pose!" and a flash; frames fill the 1–4 tiles
 - **Photo strip:** the 4 frames (with your drawings) become a classic strip with a "MistleDraw" footer and date. It **prints out of a slot**, develops from sepia to colour, then **Download**, **Share** (phones) or **Take another**
 - Mirror and camera toggles, settings (webcam, steadiness, hand skeleton, live stats)

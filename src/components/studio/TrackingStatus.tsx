@@ -27,7 +27,13 @@ function describeStatus(
   progress: number,
   tracking: Status,
   gesture: Gesture,
+  drawingOff: boolean,
 ): { tone: Tone; text: string } {
+  if (drawingOff) {
+    if (camera === "active") return { tone: "idle", text: "Drawing off · photos only" };
+    if (camera === "requesting") return { tone: "busy", text: "Waiting for camera" };
+    return { tone: camera === "idle" ? "idle" : "bad", text: camera === "idle" ? "Camera off" : "Camera problem" };
+  }
   if (model === "error") return { tone: "bad", text: "Tracking unavailable" };
   if (camera === "requesting") return { tone: "busy", text: "Waiting for camera" };
   if (camera !== "active") return { tone: camera === "idle" ? "idle" : "bad", text: camera === "idle" ? "Camera off" : "Camera problem" };
@@ -43,8 +49,9 @@ export function TrackingStatus(props: {
   progress: number;
   tracking: Status;
   gesture: Gesture;
+  drawingOff?: boolean;
 }) {
-  const { tone, text } = describeStatus(props.camera, props.model, props.progress, props.tracking, props.gesture);
+  const { tone, text } = describeStatus(props.camera, props.model, props.progress, props.tracking, props.gesture, !!props.drawingOff);
   return (
     <div role="status" aria-live="polite" data-testid="tracking-status" className="paper-soft flex h-11 items-center gap-2.5 rounded-full px-4 text-sm font-medium">
       <span className={`size-2.5 shrink-0 rounded-full ${DOT[tone]}`} />

@@ -26,7 +26,7 @@ import { Stage } from "../studio/Stage";
 import { StudioMessage, type MessageKind } from "../studio/StudioMessage";
 import { Toasts } from "../studio/Toasts";
 import { TrackingStatus } from "../studio/TrackingStatus";
-import { loadShotCount, saveShotCount, type ShotCount, type TimerSeconds } from "../../config/booth";
+import { loadDrawingOn, loadShotCount, saveDrawingOn, saveShotCount, type ShotCount, type TimerSeconds } from "../../config/booth";
 import { BoothControls } from "./BoothControls";
 import { PrintOut } from "./PrintOut";
 import { ShotTiles } from "./ShotTiles";
@@ -49,7 +49,13 @@ export function BoothPage({
   const videoRef = useRef<HTMLVideoElement>(null);
   const camera = useCamera(videoRef);
   const [settings, setSettings] = useState<StudioSettings>({ mirror: true, smoothing: "medium", showSkeleton: false });
-  const tracking = useHandTracking(videoRef, { running: camera.status === "active", smoothing: settings.smoothing });
+  // Air drawing can be switched off for a plain photobooth: hand tracking then pauses entirely.
+  const [drawOn, setDrawOnState] = useState(loadDrawingOn);
+  const setDrawOn = (on: boolean) => {
+    setDrawOnState(on);
+    saveDrawingOn(on);
+  };
+  const tracking = useHandTracking(videoRef, { running: camera.status === "active" && drawOn, smoothing: settings.smoothing });
 
   // ---- drawing + collaboration
   const [store] = useState(() => new StrokeStore());
@@ -77,7 +83,7 @@ export function BoothPage({
     author: identity.id,
     color,
     size,
-    enabled: camera.status === "active" && tracking.modelStatus === "ready",
+    enabled: drawOn && camera.status === "active" && tracking.modelStatus === "ready",
   });
 
   const subscribe = useCallback((fn: () => void) => store.subscribe(fn), [store]);
@@ -183,12 +189,12 @@ export function BoothPage({
 
   // ---- what covers the frame
   let message: MessageKind | null = null;
-  if (tracking.modelStatus === "error") message = "model-error";
+  if (drawOn && tracking.modelStatus === "error") message = "model-error";
   else if (primed === false && camera.status === "idle") message = "primer";
   else if (camera.status !== "active" && camera.status !== "idle") message = camera.status;
-  else if (camera.status === "active" && tracking.modelStatus === "loading") message = "model-loading";
+  else if (drawOn && camera.status === "active" && tracking.modelStatus === "loading") message = "model-loading";
   const onMessageAction = message === "model-error" ? tracking.retryModel : enableCamera;
-  const ready = camera.status === "active" && tracking.modelStatus === "ready";
+  const ready = drawOn && camera.status === "active" && tracking.modelStatus === "ready";
   const showHandHint = ready && tracking.status !== "tracking" && !message && !shoot.running;
   const printing = shoot.phase === "developing" || shoot.phase === "done";
 
@@ -256,6 +262,7 @@ export function BoothPage({
                 progress={tracking.modelProgress}
                 tracking={tracking.status}
                 gesture={tracking.gesture}
+                drawingOff={!drawOn}
               />
             </div>
             {ready && !shoot.running && (
@@ -360,6 +367,8 @@ export function BoothPage({
           <BoothControls
             ink={ink}
             onInk={setInk}
+            drawOn={drawOn}
+            onDrawOn={setDrawOn}
             canUndo={canUndo}
             onUndo={undo}
             canClear={strokeCount > 0}

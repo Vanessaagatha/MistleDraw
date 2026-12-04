@@ -1,4 +1,4 @@
-import { Camera, CameraOff, FlipHorizontal2, Trash2, Undo2, X } from "lucide-react";
+import { Camera, CameraOff, FlipHorizontal2, PenLine, PenOff, Trash2, Undo2, X } from "lucide-react";
 import { INKS, type InkId } from "../../config/palette";
 import { TIMERS, type TimerSeconds } from "../../config/booth";
 import { IconButton } from "../ui/Buttons";
@@ -7,6 +7,8 @@ import { IconButton } from "../ui/Buttons";
 export function BoothControls(props: {
   ink: InkId;
   onInk: (id: InkId) => void;
+  drawOn: boolean;
+  onDrawOn: (on: boolean) => void;
   canUndo: boolean;
   onUndo: () => void;
   canClear: boolean;
@@ -22,21 +24,40 @@ export function BoothControls(props: {
   onShoot: () => void;
   onCancel: () => void;
 }) {
+  // Air-drawing switch + ink colours. With drawing off, the colours make way for a short note.
   const swatches = (cls: string) => (
-    <div role="radiogroup" aria-label="Ink color" className={`paper-soft items-center rounded-full px-1 py-0.5 ${cls}`}>
-      {INKS.map((i) => (
-        <button
-          key={i.id}
-          role="radio"
-          aria-checked={props.ink === i.id}
-          aria-label={i.name}
-          title={i.name}
-          onClick={() => props.onInk(i.id)}
-          className="focus-ring grid size-8 place-items-center rounded-full"
-        >
-          <span className={`block rounded-full border-2 border-ink transition-all ${props.ink === i.id ? "size-6" : "size-4"}`} style={{ background: i.color }} />
-        </button>
-      ))}
+    <div className={`paper-soft items-center gap-0.5 rounded-full px-1 py-0.5 ${cls}`}>
+      <button
+        role="switch"
+        aria-checked={props.drawOn}
+        aria-label="Air drawing"
+        title={props.drawOn ? "Air drawing is on: turn it off for plain photos" : "Air drawing is off: turn it on to draw with your finger"}
+        onClick={() => props.onDrawOn(!props.drawOn)}
+        data-testid="draw-toggle"
+        className={`focus-ring flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-semibold transition ${
+          props.drawOn ? "bg-ink text-paper-light" : "text-ink/70 hover:text-ink"
+        }`}
+      >
+        {props.drawOn ? <PenLine className="size-4" /> : <PenOff className="size-4" />}
+        {props.drawOn ? "Draw" : "Drawing off"}
+      </button>
+      {props.drawOn && (
+        <div role="radiogroup" aria-label="Ink color" className="flex items-center">
+          {INKS.map((i) => (
+            <button
+              key={i.id}
+              role="radio"
+              aria-checked={props.ink === i.id}
+              aria-label={i.name}
+              title={i.name}
+              onClick={() => props.onInk(i.id)}
+              className="focus-ring grid size-8 place-items-center rounded-full"
+            >
+              <span className={`block rounded-full border-2 border-ink transition-all ${props.ink === i.id ? "size-6" : "size-4"}`} style={{ background: i.color }} />
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
   const cameraButton = (cls: string) => (
@@ -47,12 +68,12 @@ export function BoothControls(props: {
 
   return (
     <div className="flex w-full flex-col items-center gap-3">
-    {/* Phones: ink colours get their own row */}
-    {swatches("flex sm:hidden")}
+    {/* Phones and tablets: drawing switch + ink colours get their own row */}
+    {swatches("flex lg:hidden")}
     <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-4">
       {/* Ink */}
       <div className="flex min-w-0 items-center justify-end gap-1.5 sm:gap-2">
-        {swatches("hidden sm:flex")}
+        {swatches("hidden lg:flex")}
         {cameraButton("sm:!hidden")}
         <IconButton label="Undo my last stroke" onClick={props.onUndo} disabled={!props.canUndo}>
           <Undo2 className="size-5" />
