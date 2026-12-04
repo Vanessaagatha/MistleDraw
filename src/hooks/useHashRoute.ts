@@ -26,7 +26,8 @@ export function useHashRoute() {
   }, []);
 
   const navigate = useCallback((to: Route, params?: Record<string, string>) => {
-    const q = params ? `?${new URLSearchParams(params)}` : "";
+    const qs = params ? String(new URLSearchParams(params)) : "";
+    const q = qs ? `?${qs}` : "";
     window.location.hash = to === "home" ? "/" : `/${to}${q}`;
   }, []);
 

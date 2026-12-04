@@ -1,7 +1,9 @@
-import { Download, Star, Trash2 } from "lucide-react";
+import { Cloud, CloudCheck, Download, Star, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { AlbumSummary, Photo } from "../../hooks/useAlbums";
-import { deletePhoto, getPhotoBlob, MAX_CAPTION, movePhoto, setCaption, setCover } from "../../lib/album/albumStore";
+import { MAX_CAPTION } from "../../lib/album/albumStore";
+import type { AlbumSource } from "../../lib/album/source";
+import { backupDevicePhotos } from "../../lib/cloud/backup";
 import { downloadBlob } from "../../lib/booth/scene";
 import { Dialog } from "../studio/Dialog";
 import { PrimaryButton, SecondaryButton } from "../ui/Buttons";
@@ -19,8 +21,23 @@ function stamp(t: number) {
   return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}`;
 }
 
-/** One photo, full size: caption, cover, move, download, delete. */
-export function PhotoViewer({ photo, album, albums, onClose }: { photo: Photo | null; album: AlbumSummary; albums: AlbumSummary[]; onClose: () => void }) {
+interface Props {
+  source: AlbumSource;
+  photo: Photo | null;
+  album: AlbumSummary;
+  albums: AlbumSummary[];
+  /** Device photos only: already in the signed-in account. */
+  backedUp: boolean;
+  /** Device photos only, when signed in. */
+  canBackUp: boolean;
+  onClose: () => void;
+}
+
+/** One photo, full size: caption, cover, move, download, back up, delete. */
+export function PhotoViewer({ source, photo, album, albums, backedUp, canBackUp, onClose }: Props) {
+  const { getPhotoBlob, setCaption, setCover, movePhoto, deletePhoto } = source;
+  const onDevice = source.where === "device";
+  const [backingUp, setBackingUp] = useState(false);
   const [url, setUrl] = useState<string | null>(null);
   const [blob, setBlob] = useState<Blob | null>(null);
   const [caption, setCaptionText] = useState(photo?.caption ?? "");
@@ -33,17 +50,29 @@ export function PhotoViewer({ photo, album, albums, onClose }: { photo: Photo | 
     if (!photoId) return;
     let alive = true;
     let objectUrl: string | null = null;
-    getPhotoBlob(photoId).then((b) => {
-      if (!alive || !b) return;
-      objectUrl = URL.createObjectURL(b);
-      setBlob(b);
-      setUrl(objectUrl);
-    });
+    getPhotoBlob(photoId).then(
+      (b) => {
+        if (!alive || !b) return;
+        objectUrl = URL.createObjectURL(b);
+        setBlob(b);
+        setUrl(objectUrl);
+      },
+      (err: unknown) => alive && setNote({ tone: "bad", text: err instanceof Error ? err.message : String(err) }),
+    );
     return () => {
       alive = false;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [photoId]);
+  }, [photoId, getPhotoBlob]);
+
+  const backUp = async () => {
+    if (!photo) return;
+    setBackingUp(true);
+    const r = await backupDevicePhotos(album, [photo]);
+    setBackingUp(false);
+    if (r.failed.length) setNote({ tone: "bad", text: r.failed[0].message });
+    else setNote({ tone: "good", text: r.uploaded ? `Backed up to “${r.cloudAlbum?.name ?? album.name}” in your account.` : "Already in your account." });
+  };
 
   const run = async (work: () => Promise<void>, ok: string) => {
     try {
@@ -103,6 +132,16 @@ export function PhotoViewer({ photo, album, albums, onClose }: { photo: Photo | 
               >
                 <Download className="size-4" /> Download
               </SecondaryButton>
+              {canBackUp &&
+                (backedUp ? (
+                  <span className="flex items-center gap-1.5 px-2 text-sm font-semibold text-frost-deep" data-testid="photo-backed-up">
+                    <CloudCheck className="size-4" /> Backed up
+                  </span>
+                ) : (
+                  <SecondaryButton onClick={backUp} disabled={backingUp} className="!px-4 !py-2 text-sm">
+                    <Cloud className="size-4" /> {backingUp ? "Backing up…" : "Back up"}
+                  </SecondaryButton>
+                ))}
             </div>
 
             {others.length > 0 && (
@@ -131,7 +170,11 @@ export function PhotoViewer({ photo, album, albums, onClose }: { photo: Photo | 
 
             {confirmDelete ? (
               <div className="rounded-2xl border-2 border-berry/50 bg-berry/5 p-3" role="alertdialog" aria-label="Delete this photo?">
-                <p className="text-sm text-ink">Delete this photo from this device? This can't be undone.</p>
+                <p className="text-sm text-ink">
+                  {onDevice
+                    ? `Delete this photo from this device?${backedUp ? " The copy in your account stays." : ""} This can't be undone.`
+                    : "Delete this photo from your account? Copies saved on your devices stay. This can't be undone."}
+                </p>
                 <div className="mt-2 flex gap-2">
                   <SecondaryButton onClick={() => setConfirmDelete(false)} className="!px-4 !py-1.5 text-sm">
                     Keep

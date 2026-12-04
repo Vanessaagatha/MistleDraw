@@ -1,4 +1,4 @@
-# Supabase setup (accounts)
+# Supabase setup (accounts and album backup)
 
 MistleDraw's accounts use Supabase Auth. The app already knows your project's **public** URL and
 **publishable** key (they are in `.env`). You only need to do the steps below once, in the Supabase
@@ -14,6 +14,20 @@ Project: `https://fgkaziwmxjmpnknxooqt.supabase.co`
 
 What it does: one profile (name + picture) per account, created automatically on sign-up. Row Level
 Security: each person can read and change only their own name/picture; signed-out visitors see nothing.
+
+## 1b. Create the album backup tables and storage (2 minutes)
+
+1. Supabase → **SQL Editor** → **New query**.
+2. Paste the whole file [`supabase/migrations/0002_cloud_albums.sql`](../supabase/migrations/0002_cloud_albums.sql) and press **Run**
+   (after step 1). "Success. No rows returned" means it worked. It's safe to run again.
+
+What it does: tables `albums` and `photos`, and a **private** Storage bucket `photos` (JPEG only, 10 MB per
+file). Each account reaches only its own albums, photos and files (Row Level Security on the tables and on
+Storage); the owner always comes from the signed-in session, never from the app. A file can only be uploaded
+for a photo row the same account just created, at the path the database chose. At most **100 photos per
+account** (enforced by the database). Check: **Storage** shows a bucket `photos` marked *Private*.
+
+Until this is run, "Back up" says "Backups aren't set up on the server yet" and nothing else changes.
 
 ## 2. Website addresses (URL configuration)
 
@@ -64,7 +78,8 @@ On the live site: **Sign in → Create account** with your email → open the li
 
 - `src/lib/auth/client.ts`: lazy Supabase client, PKCE flow (`?code=…` comes back before the `#/…` hash route).
 - `src/components/auth/AuthProvider.tsx`: exchanges the code, handles `?flow=signup|recovery`, cleans the address.
-- `supabase/tests/profiles_test.sql`: permission tests. Run locally against a plain Postgres:
-  `psql -v ON_ERROR_STOP=1 -d <db> -f supabase/tests/_local_auth_stub.sql -f supabase/migrations/0001_profiles.sql -f supabase/tests/profiles_test.sql`
-  (the stub imitates Supabase's `auth` schema; never run it on the real project).
+- `src/lib/cloud/cloudStore.ts`: albums/photos in the account (PostgREST + Storage, own sign-in, never sends an owner id).
+- `supabase/tests/profiles_test.sql` and `cloud_albums_test.sql`: permission tests. Run locally against a plain Postgres:
+  `psql -v ON_ERROR_STOP=1 -d <db> -f supabase/tests/_local_auth_stub.sql -f supabase/migrations/0001_profiles.sql -f supabase/migrations/0002_cloud_albums.sql -f supabase/tests/profiles_test.sql -f supabase/tests/cloud_albums_test.sql`
+  (the stub imitates Supabase's `auth` and `storage` schemas; never run it on the real project).
 - E2E tests never call the real project: `.env.e2e` points at `http://supabase.test`, answered by `tests/e2e/supabase-mock.ts`.

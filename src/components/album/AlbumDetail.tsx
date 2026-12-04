@@ -1,7 +1,10 @@
-import { ArrowLeft, Camera, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, Camera, CloudCheck, Pencil, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useAlbumList, useAlbumPhotos, type Photo } from "../../hooks/useAlbums";
-import { DEFAULT_ALBUM_NAME, deleteAlbum, renameAlbum } from "../../lib/album/albumStore";
+import { useAlbumList, useAlbumPhotos, useBackedUp, type Photo } from "../../hooks/useAlbums";
+import { DEFAULT_ALBUM_NAME } from "../../lib/album/albumStore";
+import type { AlbumSource } from "../../lib/album/source";
+import type { OpenAlbum } from "./AlbumPage";
+import { BackupPanel } from "./BackupPanel";
 import { Dialog } from "../studio/Dialog";
 import { PrimaryButton, SecondaryButton } from "../ui/Buttons";
 import type { NavTarget } from "../ui/MainNav";
@@ -10,10 +13,22 @@ import { PhotoViewer } from "./PhotoViewer";
 
 const TILTS = [-3, 2, -1.5, 3, -2, 1];
 
+interface Props {
+  albumId: string;
+  source: AlbumSource;
+  /** Signed-in account, if any: device albums can then be backed up to it. */
+  userId: string | null;
+  onBack: () => void;
+  onOpenAlbum: OpenAlbum;
+  onGo: (to: NavTarget) => void;
+}
+
 /** One album: its strips hang from a string of lights; click one to open it. */
-export function AlbumDetail({ albumId, onBack, onGo }: { albumId: string; onBack: () => void; onGo: (to: NavTarget) => void }) {
-  const albums = useAlbumList();
-  const photos = useAlbumPhotos(albumId);
+export function AlbumDetail({ albumId, source, userId, onBack, onOpenAlbum, onGo }: Props) {
+  const albums = useAlbumList(source);
+  const photos = useAlbumPhotos(albumId, source);
+  const onDevice = source.where === "device";
+  const backedUp = useBackedUp(onDevice ? userId : null);
   const album = albums.status === "ready" ? (albums.data.find((a) => a.id === albumId) ?? null) : undefined;
   const list = photos.status === "ready" ? photos.data : [];
 
@@ -39,6 +54,7 @@ export function AlbumDetail({ albumId, onBack, onGo }: { albumId: string; onBack
           <h1 className="break-words text-3xl font-semibold text-ink sm:text-4xl">{album.name}</h1>
           <p className="mt-1 text-sm text-ink/60">
             {album.count} {album.count === 1 ? "photo" : "photos"}
+            {onDevice ? " · on this device" : " · in your account"}
           </p>
         </div>
         <div className="flex gap-2">
@@ -53,10 +69,28 @@ export function AlbumDetail({ albumId, onBack, onGo }: { albumId: string; onBack
         </div>
       </div>
 
+      {onDevice && userId && list.length > 0 && (
+        <BackupPanel
+          key={albumId}
+          album={album}
+          photos={list}
+          backedUp={backedUp}
+          onOpenCloud={(id) => onOpenAlbum(id, "account")}
+        />
+      )}
+
+      {photos.status === "error" && (
+        <p role="alert" className="paper mt-8 max-w-lg rounded-2xl p-4 text-berry">
+          {photos.error}
+        </p>
+      )}
+
       {photos.status === "ready" && list.length === 0 && (
         <section className="paper mx-auto mt-10 max-w-md rounded-[28px] px-6 py-8 text-center" data-testid="album-empty">
           <p className="hand text-3xl font-semibold text-ink">nothing pinned up yet</p>
-          <p className="mt-2 text-ink/70">Take a strip in the booth and press “Save to album”.</p>
+          <p className="mt-2 text-ink/70">
+            {onDevice ? "Take a strip in the booth and press “Save to album”." : "Open an album on this device and press “Back up to my account”."}
+          </p>
           <PrimaryButton onClick={() => onGo("booth")} className="mt-5">
             <Camera className="size-5" /> Enter the Booth
           </PrimaryButton>
@@ -77,6 +111,11 @@ export function AlbumDetail({ albumId, onBack, onGo }: { albumId: string; onBack
                 >
                   <img src={p.thumb} alt={p.caption || "Photo strip"} className="w-[104px] border-2 border-ink bg-paper-light shadow-[3px_3px_0_var(--color-ink)]" />
                 </button>
+                {onDevice && backedUp.has(p.contentHash) && (
+                  <span className="mt-1 flex items-center gap-1 text-xs font-semibold text-frost-deep" data-testid="backed-up">
+                    <CloudCheck className="size-3.5" /> backed up
+                  </span>
+                )}
                 {album.coverPhotoId === p.id && <span className="hand mt-1 text-base font-semibold text-berry">cover ★</span>}
                 {p.caption && <span className="hand mt-1 line-clamp-2 text-center text-lg leading-tight text-ink">{p.caption}</span>}
               </li>
@@ -85,7 +124,16 @@ export function AlbumDetail({ albumId, onBack, onGo }: { albumId: string; onBack
         </section>
       )}
 
-      <PhotoViewer key={openId ?? "none"} photo={open} album={album} albums={albums.status === "ready" ? albums.data : []} onClose={() => setOpenId(null)} />
+      <PhotoViewer
+        key={openId ?? "none"}
+        source={source}
+        photo={open}
+        album={album}
+        albums={albums.status === "ready" ? albums.data : []}
+        backedUp={!!open && backedUp.has(open.contentHash)}
+        canBackUp={onDevice && !!userId}
+        onClose={() => setOpenId(null)}
+      />
 
       <NameDialog
         open={renaming}
@@ -94,7 +142,7 @@ export function AlbumDetail({ albumId, onBack, onGo }: { albumId: string; onBack
         initial={album.name}
         onClose={() => setRenaming(false)}
         onSubmit={async (name) => {
-          await renameAlbum(album.id, name);
+          await source.renameAlbum(album.id, name);
           setRenaming(false);
         }}
       />
@@ -102,9 +150,10 @@ export function AlbumDetail({ albumId, onBack, onGo }: { albumId: string; onBack
         open={deleting}
         name={album.name}
         count={album.count}
+        where={onDevice ? "this device" : "your account"}
         onClose={() => setDeleting(false)}
         onDelete={async (deletePhotos) => {
-          await deleteAlbum(album.id, { deletePhotos });
+          await source.deleteAlbum(album.id, { deletePhotos });
           setDeleting(false);
           onBack();
         }}
@@ -117,6 +166,7 @@ interface DeleteProps {
   open: boolean;
   name: string;
   count: number;
+  where: string;
   onClose: () => void;
   onDelete: (deletePhotos: boolean) => Promise<void>;
 }
@@ -129,7 +179,7 @@ function DeleteAlbumDialog(props: DeleteProps) {
   );
 }
 
-function DeleteAlbumBody({ count, onClose, onDelete }: DeleteProps) {
+function DeleteAlbumBody({ count, where, onClose, onDelete }: DeleteProps) {
   const [alsoPhotos, setAlsoPhotos] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -139,7 +189,7 @@ function DeleteAlbumBody({ count, onClose, onDelete }: DeleteProps) {
         {count === 0
           ? "This album is empty."
           : alsoPhotos
-            ? `Its ${count} ${count === 1 ? "photo" : "photos"} will be deleted from this device too. This can't be undone.`
+            ? `Its ${count} ${count === 1 ? "photo" : "photos"} will be deleted from ${where} too. This can't be undone.`
             : `Its ${count} ${count === 1 ? "photo moves" : "photos move"} to “${DEFAULT_ALBUM_NAME}”.`}
       </p>
       {count > 0 && (

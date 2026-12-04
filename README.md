@@ -15,10 +15,11 @@ MistleDraw is a Christmas-themed web app where you draw in the air with your han
 - **Save to album** on the print-out keeps the full-size strip on this device (IndexedDB). Nothing is saved without pressing it, and nothing is uploaded
 - Albums: "My Christmas Memories" plus your own; create, rename, delete (photos move to the default album unless you choose to delete them)
 - Photos: caption, set as album cover, move, download, delete; the same strip is never stored twice
+- Signed in: **Back up to my account** per album or photo (or "Also back up" on the print-out), with progress and retry. Backups go to a private Supabase bucket only you can read; device copies are kept. Up to 100 photos per account. An **In my account** tab has the same album actions
 
 **Accounts (optional)**
 - Sign in with **Google** or **email** (confirmation email, forgot password). Guests can use everything without an account
-- Profile with your name and picture; album backup to your account is next on the roadmap
+- Profile with your name and picture
 - One-time setup in the Supabase and Google dashboards: [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md)
 
 **The doodle booth (home)**

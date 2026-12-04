@@ -1,4 +1,4 @@
-import { CloudOff, LogOut, Pencil } from "lucide-react";
+import { Cloud, LogOut, Pencil } from "lucide-react";
 import { useState } from "react";
 import { MAX_DISPLAY_NAME, MIN_PASSWORD, useAuth } from "../../hooks/useAuth";
 import { PrimaryButton, SecondaryButton } from "../ui/Buttons";
@@ -87,8 +87,8 @@ export function ProfilePanel() {
       </dl>
 
       <p className="flex items-start gap-2 text-sm text-ink/65">
-        <CloudOff className="mt-0.5 size-4 shrink-0 text-frost-deep" />
-        Your albums still live only on this device. Backing them up to your account, by your choice, comes next.
+        <Cloud className="mt-0.5 size-4 shrink-0 text-frost-deep" />
+        Your albums stay on this device until you choose to back them up: open My Album and press “Back up to my account”.
       </p>
 
       <SecondaryButton onClick={() => void signOut().catch((err: unknown) => setMsg({ tone: "bad", text: errorText(err) }))} className="w-full">

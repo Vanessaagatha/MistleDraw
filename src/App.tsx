@@ -57,7 +57,12 @@ export default function App() {
           ) : route === "account" ? (
             <AccountPage onGo={go} />
           ) : route === "album" ? (
-            <AlbumPage albumId={params.get("a")} onGo={go} onOpenAlbum={(id) => navigate("album", id ? { a: id } : undefined)} />
+            <AlbumPage
+              albumId={params.get("a")}
+              where={params.get("in") === "account" ? "account" : "device"}
+              onGo={go}
+              onOpenAlbum={(id, where) => navigate("album", { ...(id ? { a: id } : {}), ...(where === "account" ? { in: "account" } : {}) })}
+            />
           ) : (
             <BoothHome onEnter={() => enterBooth()} onGo={go} />
           )}

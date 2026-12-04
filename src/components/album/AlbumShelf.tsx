@@ -1,27 +1,37 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useAlbumList } from "../../hooks/useAlbums";
-import { createAlbum } from "../../lib/album/albumStore";
+import type { AlbumSource } from "../../lib/album/source";
+import { CLOUD_PHOTO_LIMIT } from "../../lib/cloud/cloudStore";
 import { clearStripThumbs, loadStripThumbs } from "../../lib/booth/gallery";
 import { NameDialog } from "./NameDialog";
 
 const TILTS = [-2.5, 1.8, -1.2, 2.4, -1.8, 1.2];
 
 /** The shelf: every album as a little taped-up scrapbook cover, plus "New album". */
-export function AlbumShelf({ onOpen }: { onOpen: (id: string) => void }) {
-  const albums = useAlbumList();
+export function AlbumShelf({ source, onOpen }: { source: AlbumSource; onOpen: (id: string) => void }) {
+  const albums = useAlbumList(source);
+  const inAccount = source.where === "account";
   const [creating, setCreating] = useState(false);
-  const [legacy, setLegacy] = useState(loadStripThumbs);
+  const [legacy, setLegacy] = useState(() => (inAccount ? [] : loadStripThumbs()));
+  const total = albums.status === "ready" ? albums.data.reduce((n, a) => n + a.count, 0) : 0;
 
   return (
     <>
       <p className="hand text-2xl font-semibold text-berry">my album</p>
-      <h1 className="mt-1 text-3xl font-semibold text-ink sm:text-4xl">Your albums</h1>
+      <h1 className="mt-1 text-3xl font-semibold text-ink sm:text-4xl">{inAccount ? "In your account" : "Your albums"}</h1>
+      {inAccount && albums.status === "ready" && (
+        <p className="mt-1 text-sm text-ink/60" data-testid="cloud-usage">
+          {total} of {CLOUD_PHOTO_LIMIT} photos backed up
+        </p>
+      )}
 
       {albums.status === "loading" && <p className="mt-8 text-ink/60">Opening your albums…</p>}
       {albums.status === "error" && (
         <p role="alert" className="paper mt-8 max-w-lg rounded-2xl p-4 text-berry">
-          Albums can't be opened in this browser: {albums.error} Your strips can still be downloaded from the booth.
+          {inAccount
+            ? albums.error
+            : `Albums can't be opened in this browser: ${albums.error} Your strips can still be downloaded from the booth.`}
         </p>
       )}
 
@@ -97,7 +107,7 @@ export function AlbumShelf({ onOpen }: { onOpen: (id: string) => void }) {
         initial=""
         onClose={() => setCreating(false)}
         onSubmit={async (name) => {
-          const a = await createAlbum(name);
+          const a = await source.createAlbum(name);
           setCreating(false);
           onOpen(a.id);
         }}

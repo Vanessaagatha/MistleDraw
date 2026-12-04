@@ -1,14 +1,16 @@
-import { BookmarkPlus, Check, FolderPlus, Images } from "lucide-react";
+import { BookmarkPlus, Check, CloudCheck, FolderPlus, Images, RotateCcw } from "lucide-react";
 import { useState } from "react";
 import type { PrintedStrip } from "../../hooks/useShootSession";
 import { useAlbumList } from "../../hooks/useAlbums";
-import { AlbumError, createAlbum, MAX_NAME, savePhoto } from "../../lib/album/albumStore";
+import { useAuth } from "../../hooks/useAuth";
+import { AlbumError, createAlbum, MAX_NAME, savePhoto, type AlbumSummary, type Photo } from "../../lib/album/albumStore";
+import { backupDevicePhotos } from "../../lib/cloud/backup";
 import { PrimaryButton } from "../ui/Buttons";
 
 type SaveState =
   | { kind: "idle" }
   | { kind: "saving" }
-  | { kind: "saved"; albumId: string; albumName: string; duplicate: boolean }
+  | { kind: "saved"; album: AlbumSummary; photo: Photo; duplicate: boolean; backup: Backup | null }
   | { kind: "error"; message: string };
 
 const NEW = "__new__";
@@ -20,8 +22,19 @@ export function SaveToAlbum({ strip, onOpenAlbum }: { strip: PrintedStrip | null
   const [albumId, setAlbumId] = useState<string>("");
   const [newName, setNewName] = useState("");
   const [state, setState] = useState<SaveState>({ kind: "idle" });
+  const auth = useAuth();
+  const signedIn = auth.status === "signed-in";
+  const [alsoBackUp, setAlsoBackUp] = useState(false);
 
   const chosen = albumId && (albumId === NEW || list.some((a) => a.id === albumId)) ? albumId : (list[0]?.id ?? "");
+
+  // Only on an explicit choice: the "Also back up" box, or "Try again".
+  const backUp = async (album: AlbumSummary, photo: Photo) => {
+    setState((s) => (s.kind === "saved" ? { ...s, backup: { kind: "running" } } : s));
+    const r = await backupDevicePhotos(album, [photo]);
+    const backup: Backup = r.failed.length ? { kind: "error", message: r.failed[0].message } : { kind: "done" };
+    setState((s) => (s.kind === "saved" ? { ...s, backup } : s));
+  };
 
   const save = async () => {
     if (!strip || !chosen) return;
@@ -44,7 +57,9 @@ export function SaveToAlbum({ strip, onOpenAlbum }: { strip: PrintedStrip | null
         albumId: target.id,
       });
       const home = list.find((a) => a.id === photo.albumId) ?? target;
-      setState({ kind: "saved", albumId: home.id, albumName: home.name, duplicate });
+      const backup = signedIn && alsoBackUp;
+      setState({ kind: "saved", album: home, photo, duplicate, backup: backup ? { kind: "running" } : null });
+      if (backup) await backUp(home, photo);
     } catch (err) {
       setState({ kind: "error", message: err instanceof Error ? err.message : "Couldn't save the strip." });
     }
@@ -63,9 +78,10 @@ export function SaveToAlbum({ strip, onOpenAlbum }: { strip: PrintedStrip | null
       <div className="rounded-2xl border-2 border-mint bg-mint/15 px-3 py-2.5 text-left" data-testid="saved-note" role="status">
         <p className="flex items-center gap-2 text-sm font-semibold text-ink">
           <Check className="size-4 shrink-0" />
-          {state.duplicate ? `Already in “${state.albumName}”` : `Saved in “${state.albumName}”`}
+          {state.duplicate ? `Already in “${state.album.name}”` : `Saved in “${state.album.name}”`}
         </p>
-        <button onClick={() => onOpenAlbum(state.albumId)} className="focus-ring mt-1 flex items-center gap-1.5 rounded-full text-sm font-semibold text-berry underline-offset-4 hover:underline">
+        {state.backup && <BackupNote backup={state.backup} onRetry={() => backUp(state.album, state.photo)} />}
+        <button onClick={() => onOpenAlbum(state.album.id)} className="focus-ring mt-1 flex items-center gap-1.5 rounded-full text-sm font-semibold text-berry underline-offset-4 hover:underline">
           <Images className="size-4" /> Open album
         </button>
       </div>
@@ -113,7 +129,34 @@ export function SaveToAlbum({ strip, onOpenAlbum }: { strip: PrintedStrip | null
           {state.message}
         </p>
       )}
-      <p className="text-xs text-ink/55">Saved only on this device. Nothing is uploaded.</p>
+      {signedIn ? (
+        <label className="flex items-center gap-2 text-sm text-ink/75">
+          <input type="checkbox" checked={alsoBackUp} onChange={(e) => setAlsoBackUp(e.target.checked)} className="size-4 accent-[var(--color-berry)]" />
+          Also back up to my account
+        </label>
+      ) : (
+        <p className="text-xs text-ink/55">Saved only on this device. Nothing is uploaded.</p>
+      )}
     </div>
+  );
+}
+
+type Backup = { kind: "running" } | { kind: "done" } | { kind: "error"; message: string };
+
+function BackupNote({ backup, onRetry }: { backup: Backup; onRetry: () => void }) {
+  if (backup.kind === "running") return <p className="mt-1 text-sm text-ink/70">Backing up to your account…</p>;
+  if (backup.kind === "done")
+    return (
+      <p className="mt-1 flex items-center gap-2 text-sm font-semibold text-ink" data-testid="strip-backed-up">
+        <CloudCheck className="size-4 shrink-0 text-frost-deep" /> Backed up to your account
+      </p>
+    );
+  return (
+    <p role="alert" className="mt-1 text-sm font-medium text-berry">
+      {backup.message}{" "}
+      <button onClick={onRetry} className="inline-flex items-center gap-1 font-semibold underline underline-offset-2">
+        <RotateCcw className="size-3.5" /> Try again
+      </button>
+    </p>
   );
 }
