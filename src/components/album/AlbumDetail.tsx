@@ -44,7 +44,7 @@ export function AlbumDetail({ albumId, source, userId, onBack, onOpenAlbum, onGo
     if (album === null) onBack();
   }, [album, onBack]);
 
-  if (!album) return <p className="text-ink/60">{albums.status === "error" ? albums.error : "Opening the album…"}</p>;
+  if (!album) return <p className="text-ink/70">{albums.status === "error" ? albums.error : "Opening the album…"}</p>;
 
   return (
     <>
@@ -54,7 +54,7 @@ export function AlbumDetail({ albumId, source, userId, onBack, onOpenAlbum, onGo
       <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <h1 className="break-words text-3xl font-semibold text-ink sm:text-4xl">{album.name}</h1>
-          <p className="mt-1 text-sm text-ink/60">
+          <p className="mt-1 text-sm text-ink/70">
             {album.count} {album.count === 1 ? "photo" : "photos"}
             {onDevice ? " · on this device" : " · in your account"}
           </p>

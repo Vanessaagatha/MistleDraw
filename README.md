@@ -111,6 +111,8 @@ All colours live in `src/config/palette.ts` and the matching `--color-*` tokens 
 
 No environment variables are needed in Vercel: the public Supabase URL and publishable key are in `.env` (safe to publish; the database is protected by Row Level Security). Never add the secret key. Vercel serves over https, so the camera works.
 
+`vercel.json` sends security headers (a strict Content-Security-Policy, no framing, camera only for this site) and caching rules. The full go-live checklist, including the Supabase steps and a 10-minute smoke test, is in [`docs/DEPLOY.md`](docs/DEPLOY.md).
+
 ### Collaboration server (optional)
 
 Browsers find each other through a small "signaling" server, then connect directly. By default MistleDraw uses the free public **PeerJS cloud** server, so there's nothing to set up. To run your own [PeerJS server](https://github.com/peers/peerjs-server) instead, set these in Vercel (or `.env.local`):
@@ -173,8 +175,10 @@ src/
 
 - Video frames go from your camera to MediaPipe inside your browser tab. They are never uploaded, stored or sent to friends.
 - In a shared session, only strokes, cursor positions and your chosen name travel, directly between browsers. The signaling server only helps browsers find each other.
-- Accounts are optional. If you make one, Supabase stores your email, your name and (with Google) your profile picture link. Nothing else is uploaded: photos stay on your device.
-- Strips are created in your browser. They are kept only if you press **Save to album** (stored in this browser, on this device) or **Download**. Clearing your browser's site data deletes saved albums.
+- Accounts are optional. If you make one, Supabase stores your email, your name and (with Google) your profile picture link.
+- Strips (and doodle versions) are made in your browser. They are kept only if you press **Save to album** (stored in this browser, on this device) or **Download**. Clearing your browser's site data deletes device albums.
+- Photos go to your account only when you press **Back up** or **Import**, and stay private (a private bucket; only you can read them). Device copies are kept.
+- Sharing is optional: a link shows one album, ends after 1–30 days or when you turn it off, and full-size photos come as 5-minute links. Only a fingerprint of the link is stored.
 
 ## Troubleshooting
 
@@ -196,4 +200,5 @@ src/
 3. Christmas brushes and magical effects
 4. Christmas card studio
 5. Drawing challenges and personal gallery
-6. Testing, optimization and deployment
+6. ✅ Albums, accounts, cloud backup, sharing, doodle strips
+7. ✅ Testing, optimization and deployment

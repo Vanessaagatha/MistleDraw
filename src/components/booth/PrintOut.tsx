@@ -128,7 +128,7 @@ export function PrintOut({
                   </button>
                 ))}
               </div>
-              <p className="mt-1.5 text-xs text-ink/55" aria-live="polite">
+              <p className="mt-1.5 text-xs text-ink/70" aria-live="polite">
                 {restyling ? "Drawing your doodle…" : style === "doodle" ? "Drawn on this device: your photos aren't sent anywhere." : " "}
               </p>
               <div className="mt-3 flex flex-col gap-2.5">

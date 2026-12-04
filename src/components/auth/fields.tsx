@@ -7,9 +7,9 @@ export function Field({ label, hint, ...props }: { label: string; hint?: ReactNo
       {label}
       <input
         {...props}
-        className="focus-ring mt-1 block w-full rounded-2xl border-2 border-ink/60 bg-paper-light px-4 py-2.5 text-base text-ink placeholder:text-ink/35"
+        className="focus-ring mt-1 block w-full rounded-2xl border-2 border-ink/60 bg-paper-light px-4 py-2.5 text-base text-ink placeholder:text-ink/60"
       />
-      {hint && <span className="mt-1 block text-xs font-normal text-ink/55">{hint}</span>}
+      {hint && <span className="mt-1 block text-xs font-normal text-ink/70">{hint}</span>}
     </label>
   );
 }

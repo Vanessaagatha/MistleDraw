@@ -109,12 +109,12 @@ export function SharedAlbumPage({ token, onHome }: { token: string; onHome: () =
           <>
             <p className="hand mt-6 text-center text-2xl font-semibold text-berry">shared by {state.album.from}</p>
             <h1 className="mt-1 break-words text-center text-3xl font-semibold text-ink sm:text-4xl">{state.album.album}</h1>
-            <p className="mt-1 text-center text-sm text-ink/60">
+            <p className="mt-1 text-center text-sm text-ink/70">
               {state.album.photos.length} {state.album.photos.length === 1 ? "photo" : "photos"} · this link works until {day(state.album.expiresAt)}
             </p>
 
             {state.album.photos.length === 0 ? (
-              <p className="hand mt-10 text-center text-2xl text-ink/60">no photos in here yet</p>
+              <p className="hand mt-10 text-center text-2xl text-ink/70">no photos in here yet</p>
             ) : (
               <section aria-label="Photos" className="mt-8">
                 <div aria-hidden className="mx-2 h-3 rounded-full border-b-2 border-dashed border-ink/40" />
@@ -134,7 +134,7 @@ export function SharedAlbumPage({ token, onHome }: { token: string; onHome: () =
           </>
         )}
 
-        <p className="mx-auto mt-14 flex max-w-xl items-start gap-2 text-sm text-ink/65">
+        <p className="mx-auto mt-14 flex max-w-xl items-start gap-2 text-sm text-ink/70">
           <Lock className="mt-0.5 size-4 shrink-0 text-frost-deep" />
           <span>Only people with this link can see this album, and only until it ends or is turned off. The photos aren't public anywhere else.</span>
         </p>
@@ -197,7 +197,7 @@ function SharedPhotoView({ photo, album, fullUrl }: { photo: SharedPhoto; album:
           <Download className="size-4" /> {busy ? "Downloading…" : "Download"}
         </SecondaryButton>
       )}
-      <p className="text-xs text-ink/50">
+      <p className="text-xs text-ink/70">
         {photo.shots} frames · {new Date(photo.takenAt).toLocaleDateString()}
       </p>
     </div>

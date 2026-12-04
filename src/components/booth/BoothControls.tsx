@@ -109,7 +109,7 @@ export function BoothControls(props: {
       {/* Timer + camera */}
       <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
         <div className="flex flex-col items-center">
-          <span className="mb-0.5 hidden text-[10px] font-semibold uppercase tracking-[0.18em] text-ink/60 sm:block">Timer</span>
+          <span className="mb-0.5 hidden text-[10px] font-semibold uppercase tracking-[0.18em] text-ink/70 sm:block">Timer</span>
           <div role="radiogroup" aria-label="Timer" className="paper-soft flex rounded-full p-0.5">
             {TIMERS.map((t) => (
               <button

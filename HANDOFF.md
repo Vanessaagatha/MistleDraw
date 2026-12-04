@@ -10,9 +10,9 @@ It describes what exists, how the code is organised, and the rules to keep.
 **MistleDraw — "Draw Your Christmas Magic."** A Christmas photobooth web app. You step into a hand-drawn booth, your webcam shows you, and you **draw in the air with your index finger** (hand tracking in the browser). You take **3 or 4 photos** with a timer; they become a **photo strip** (with your drawings in every frame) that "prints" out of a slot. Friends can join with an invite link and **draw together live**.
 
 - Repo: https://github.com/Vanessaagatha/MistleDraw (branch `main`, auto-deploys to Vercel)
-- **In progress:** the memory-platform roadmap (albums, accounts, cloud, sharing), phase by phase on branch `feature/memory-platform`. Merge to `main` only after approval. Phase 1 (tests in repo, palette, navigation) is merged. Phase 2 (albums on this device) is merged. Phase 3 (accounts: Supabase Auth, Google + email) is done on the branch; the one-time dashboard setup is in `docs/SUPABASE_SETUP.md`.
+- **Status:** the memory-platform roadmap is complete (phases 0–7, all merged to `main`): tests and palette, albums on this device, accounts (Google + email), cloud backup (private, 100 photos), importing device photos after sign-in, sharing albums by link, the doodle strip style, and QA/deployment (security headers, accessibility, launch checklist in `docs/DEPLOY.md`). New work: branch from `main`, merge after approval. Supabase setup: `docs/SUPABASE_SETUP.md`.
 - **Decisions made:** doodle look = on-device filter (later phase; frame/stickers like the reference, no AI upload) · deleting an album moves its photos to "My Christmas Memories" unless "Also delete the photos" is ticked · cloud limit 100 photos per account (Supabase free storage is ~1 GB) · sign-in = Google first, email second.
-- Hosting: Vercel (project `mistledraw`, Hobby). Accounts: Supabase (project `fgkaziwmxjmpnknxooqt`, free plan) with Auth + a `profiles` table. Albums still live only in the browser (IndexedDB). No paid APIs.
+- Hosting: Vercel (project `mistledraw`, Hobby; headers in `vercel.json`). Accounts and backup: Supabase (project `fgkaziwmxjmpnknxooqt`, free plan): Auth, `profiles`, `albums`, `photos`, `album_shares`, a private `photos` bucket and the `shared-photos` Edge Function. Device albums live in the browser (IndexedDB); account copies only when the user presses a backup/import button. No paid APIs.
 - Everything camera-related runs **locally in the browser**. Video is never uploaded or sent to friends.
 
 ## 2. Tech stack (exact versions)
@@ -160,6 +160,8 @@ src/
 8. **Every user-facing state has an error message and a way out:** camera blocked, no camera, camera busy or unplugged, insecure page, model download failure (retry), hand lost, invalid invite link, host left.
 9. After changes: `npm run typecheck`, `npm run lint`, `npm run build` and `npm run test:e2e` must pass.
 10. Colours only from `src/config/palette.ts` / the CSS tokens (see section 6).
+11. **Security headers:** `vercel.json` holds the Content-Security-Policy (also served by `vite preview`, so e2e runs under it). A new outside host must be added to `connect-src` there; `tests/e2e/production.spec.ts` fails on any CSP violation.
+12. **Contrast:** text on paper needs at least 4.5:1. For faded ink text use `text-ink/70` or darker (`/60` only for input placeholders).
 
 ## 8. Run, build, deploy
 
@@ -170,7 +172,7 @@ npm run build      # typecheck + production build into dist/
 npm run lint
 npm run test:e2e   # Playwright end-to-end tests (see section 9)
 ```
-Vercel: import the repo; Vite defaults (build `npm run build`, output `dist`). No env vars needed in Vercel: the public Supabase URL + publishable key are in the committed `.env` (override in `.env.local`, git-ignored). Pushing to `main` redeploys.
+Vercel: import the repo; Vite defaults (build `npm run build`, output `dist`). No env vars needed in Vercel: the public Supabase URL + publishable key are in the committed `.env` (override in `.env.local`, git-ignored). Pushing to `main` redeploys. `vercel.json` adds the security headers and caching. Going live and the manual smoke test: `docs/DEPLOY.md`.
 
 ## 9. Tests
 
@@ -185,7 +187,7 @@ Database tests: `supabase/tests/profiles_test.sql`, `cloud_albums_test.sql` and 
 
 Auth e2e tests use `tests/e2e/supabase-mock.ts`: the e2e build points at `http://supabase.test` and the mock answers GoTrue/PostgREST/Storage calls (including albums, photos, the RPCs and the `photos` bucket, with the same ownership rules), so no real accounts, emails or uploads. It can simulate a failed upload (`failUploads`) and a full account (`photoLimit`). For sharing it runs the real Edge Function handler and serves signed URLs; `noShareFunction` pretends it isn't deployed.
 
-E2E specs: home, nav, palette, album, cloud (backup from print-out and album, account albums, retry, limit, isolation, sign-out), doodle (switch style on the print-out, no network use, save both, doodle copy from the album), share (link, guest opens it in another browser, signed full-size + download, turn off, expired/made-up links, no Edge Function, album delete removes links), import (prompt after sign-in, selection, retry, no duplicates, device copies kept, per-account offer, Not now), auth (email sign-up + confirm, Google, password reset, edge cases), tracking, drawing, drawing-toggle, strip (3/4 shots, download), camera cleanup, model error, permission denied, no camera, collab (two browsers), mobile.
+E2E specs: home, nav, palette, album, cloud (backup from print-out and album, account albums, retry, limit, isolation, sign-out), production (security headers sent, home → booth → strip → doodle → album → sign-in → shared link with zero CSP violations), doodle (switch style on the print-out, no network use, save both, doodle copy from the album), share (link, guest opens it in another browser, signed full-size + download, turn off, expired/made-up links, no Edge Function, album delete removes links), import (prompt after sign-in, selection, retry, no duplicates, device copies kept, per-account offer, Not now), auth (email sign-up + confirm, Google, password reset, edge cases), tracking, drawing, drawing-toggle, strip (3/4 shots, download), camera cleanup, model error, permission denied, no camera, collab (two browsers), mobile.
 
 **Not covered:** real Supabase/Google sign-in and real emails (needs the dashboard setup; check by hand), a live hand on a real webcam (lighting, angles), the public PeerJS cloud server, real-world networks (strict NATs), Safari/iOS, and the Share button on real phones.
 
@@ -197,6 +199,7 @@ E2E specs: home, nav, palette, album, cloud (backup from print-out and album, ac
 - Backup matches device albums to account albums by name: renaming a device album later backs up into a new account album. There's no "save to this device" for account photos yet (Download works); the import prompt only sees this browser's albums (each device is offered separately).
 - If removing a file fails after its photo row was deleted, the file stays in Storage (invisible and private, but it uses space).
 - Fonts come from Google Fonts (network).
+- QA (Phase 7): `npm audit` clean; no secrets in `dist/` or git history; no source maps shipped; main bundle ~155 KB gzipped (MediaPipe wasm + model ~20 MB, cached); axe-core finds no issues on home, booth, albums, account and shared pages.
 
 ## 11. Ideas / roadmap (not built yet)
 

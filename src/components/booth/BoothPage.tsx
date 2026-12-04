@@ -336,7 +336,7 @@ export function BoothPage({
             {camera.status === "idle" && userTurnedOff && !message && (
               <div className="absolute inset-0 z-20 grid place-items-center p-4" data-testid="message-off">
                 <div className="paper-soft flex items-center gap-3 rounded-full py-1.5 pl-4 pr-1.5 text-sm">
-                  <CameraOff className="size-4 text-ink/60" />
+                  <CameraOff className="size-4 text-ink/70" />
                   Camera off — you can still watch
                   <button onClick={enableCamera} className="focus-ring rounded-full bg-berry px-3.5 py-1.5 text-xs font-semibold text-paper-light">
                     Turn camera on

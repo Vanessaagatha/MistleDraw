@@ -61,7 +61,7 @@ export function AlbumPage({ albumId, where, onGo, onOpenAlbum }: { albumId: stri
 
         {where === "account" && !signedIn ? (
           auth.status === "loading" ? (
-            <p className="text-ink/60">Checking your sign-in…</p>
+            <p className="text-ink/70">Checking your sign-in…</p>
           ) : (
             <section className="paper max-w-md rounded-[28px] px-6 py-8 text-center" data-testid="account-signed-out">
               <Cloud className="mx-auto size-10 text-frost-deep" />
@@ -78,7 +78,7 @@ export function AlbumPage({ albumId, where, onGo, onOpenAlbum }: { albumId: stri
           <AlbumShelf key={`${place}:${userId}`} source={source} onOpen={open} />
         )}
 
-        <p className="mt-12 flex max-w-xl items-start gap-2 text-sm text-ink/65" data-testid="storage-note">
+        <p className="mt-12 flex max-w-xl items-start gap-2 text-sm text-ink/70" data-testid="storage-note">
           {place === "account" ? (
             <>
               <Cloud className="mt-0.5 size-4 shrink-0 text-frost-deep" />

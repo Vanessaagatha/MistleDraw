@@ -97,7 +97,7 @@ export function StudioMessage({
           <div className="h-full rounded-full bg-berry transition-[width]" style={{ width: `${Math.round(progress * 100)}%` }} />
         </div>
       )}
-      {detail && <p className="mt-3 break-words text-xs text-ink/60">Details: {detail}</p>}
+      {detail && <p className="mt-3 break-words text-xs text-ink/70">Details: {detail}</p>}
       <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
         {c.action && onAction && (
           <PrimaryButton onClick={onAction} className="!px-6 !py-3 !text-sm">

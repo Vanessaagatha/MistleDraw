@@ -22,7 +22,7 @@ export function AlbumShelf({ source, onOpen }: { source: AlbumSource; onOpen: (i
       <p className="hand text-2xl font-semibold text-berry">my album</p>
       <h1 className="mt-1 text-3xl font-semibold text-ink sm:text-4xl">{inAccount ? "In your account" : "Your albums"}</h1>
       {inAccount && albums.status === "ready" && (
-        <p className="mt-1 text-sm text-ink/60">
+        <p className="mt-1 text-sm text-ink/70">
           <span data-testid="cloud-usage">{total} of {CLOUD_PHOTO_LIMIT} photos backed up</span> ·{" "}
           <button onClick={requestImport} className="focus-ring rounded-full font-semibold text-berry underline-offset-4 hover:underline">
             Move photos from this device
@@ -30,7 +30,7 @@ export function AlbumShelf({ source, onOpen }: { source: AlbumSource; onOpen: (i
         </p>
       )}
 
-      {albums.status === "loading" && <p className="mt-8 text-ink/60">Opening your albums…</p>}
+      {albums.status === "loading" && <p className="mt-8 text-ink/70">Opening your albums…</p>}
       {albums.status === "error" && (
         <p role="alert" className="paper mt-8 max-w-lg rounded-2xl p-4 text-berry">
           {inAccount
@@ -53,13 +53,13 @@ export function AlbumShelf({ source, onOpen }: { source: AlbumSource; onOpen: (i
                   {a.coverThumb ? (
                     <img src={a.coverThumb} alt="" className="mx-auto h-full w-auto border-2 border-ink object-contain" />
                   ) : (
-                    <span className="hand grid h-full place-items-center rounded-2xl border-2 border-dashed border-ink/30 text-center text-xl text-ink/45">
+                    <span className="hand grid h-full place-items-center rounded-2xl border-2 border-dashed border-ink/30 text-center text-xl text-ink/70">
                       no photos yet
                     </span>
                   )}
                 </span>
                 <span className="mt-2 line-clamp-2 block break-words px-1 text-lg font-semibold leading-snug text-ink">{a.name}</span>
-                <span className="block px-1 text-sm text-ink/60">
+                <span className="block px-1 text-sm text-ink/70">
                   {a.count} {a.count === 1 ? "photo" : "photos"}
                 </span>
               </button>
@@ -88,12 +88,12 @@ export function AlbumShelf({ source, onOpen }: { source: AlbumSource; onOpen: (i
                 clearStripThumbs();
                 setLegacy([]);
               }}
-              className="focus-ring flex items-center gap-1 rounded-full px-2 text-sm text-ink/60 hover:text-berry"
+              className="focus-ring flex items-center gap-1 rounded-full px-2 text-sm text-ink/70 hover:text-berry"
             >
               <Trash2 className="size-4" /> Remove
             </button>
           </div>
-          <p className="mt-1 max-w-xl text-sm text-ink/60">Tiny previews the booth kept before albums existed. The full strips are in your downloads.</p>
+          <p className="mt-1 max-w-xl text-sm text-ink/70">Tiny previews the booth kept before albums existed. The full strips are in your downloads.</p>
           <ul className="mt-3 flex flex-wrap gap-3">
             {legacy.map((src, i) => (
               <li key={i}>

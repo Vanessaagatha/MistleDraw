@@ -18,7 +18,7 @@ export function ShotTiles({
   return (
     <div className="flex items-center gap-2 lg:flex-col">
       <div role="radiogroup" aria-label="Photos per strip" className="paper-soft flex shrink-0 items-center rounded-full p-0.5 lg:flex-col lg:rounded-2xl">
-        <span className="px-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-ink/60 lg:pt-1">Shots</span>
+        <span className="px-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-ink/70 lg:pt-1">Shots</span>
         {SHOT_COUNTS.map((n) => (
           <button
             key={n}
@@ -60,7 +60,7 @@ export function ShotTiles({
                     className="absolute inset-0 h-full w-full object-cover"
                   />
                 ) : (
-                  <span className={`text-lg font-semibold ${active ? "text-berry" : "text-ink/40"}`}>{i + 1}</span>
+                  <span className={`text-lg font-semibold ${active ? "text-berry" : "text-ink/70"}`}>{i + 1}</span>
                 )}
               </AnimatePresence>
             </motion.li>

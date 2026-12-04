@@ -39,7 +39,7 @@ export function AccountPage({ onGo }: { onGo: (to: NavTarget) => void }) {
           {auth.status === "disabled" ? (
             <p className="text-ink/75">Accounts aren't switched on for this copy of MistleDraw. Everything else works without one.</p>
           ) : auth.status === "loading" ? (
-            <p className="text-ink/60">Checking your account…</p>
+            <p className="text-ink/70">Checking your account…</p>
           ) : auth.recovery && signedIn ? (
             <NewPasswordPanel />
           ) : signedIn ? (

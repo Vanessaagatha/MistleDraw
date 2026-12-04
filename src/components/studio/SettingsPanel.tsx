@@ -16,7 +16,7 @@ function Toggle({ label, hint, checked, onChange }: { label: string; hint?: stri
     <label className="flex cursor-pointer items-start justify-between gap-4 py-3">
       <span>
         <span className="block text-sm font-medium">{label}</span>
-        {hint && <span className="mt-0.5 block text-xs text-ink/60">{hint}</span>}
+        {hint && <span className="mt-0.5 block text-xs text-ink/70">{hint}</span>}
       </span>
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
       <span className="relative mt-0.5 h-6 w-11 shrink-0 rounded-full bg-ink/15 transition peer-checked:bg-berry peer-focus-visible:ring-2 peer-focus-visible:ring-berry after:absolute after:left-1 after:top-1 after:size-4 after:rounded-full after:bg-white after:transition peer-checked:after:translate-x-5 peer-checked:after:bg-white" />
@@ -48,7 +48,7 @@ function LiveStats({ statsRef, delegate }: { statsRef: RefObject<TrackingStats>;
       ].map(([k, v]) => (
         <div key={k} className="rounded-xl bg-ink/5 px-2 py-2.5">
           <dd className="text-sm font-semibold">{v}</dd>
-          <dt className="text-[11px] text-ink/60">{k}</dt>
+          <dt className="text-[11px] text-ink/70">{k}</dt>
         </div>
       ))}
     </dl>
@@ -127,7 +127,7 @@ export function SettingsPanel({
                   </select>
                 </label>
               ) : (
-                <p className="py-3 text-sm text-ink/60">{devices[0]?.label || "Using your default camera."}</p>
+                <p className="py-3 text-sm text-ink/70">{devices[0]?.label || "Using your default camera."}</p>
               )}
               <Toggle
                 label="Mirror view"
@@ -155,7 +155,7 @@ export function SettingsPanel({
                     </button>
                   ))}
                 </div>
-                <span className="mt-2 block text-xs text-ink/60">Higher is calmer; lower reacts faster.</span>
+                <span className="mt-2 block text-xs text-ink/70">Higher is calmer; lower reacts faster.</span>
               </div>
               <Toggle
                 label="Show hand skeleton"
@@ -166,7 +166,7 @@ export function SettingsPanel({
               <LiveStats statsRef={statsRef} delegate={delegate} />
             </Section>
 
-            <p className="mt-auto text-xs leading-relaxed text-ink/60">
+            <p className="mt-auto text-xs leading-relaxed text-ink/70">
               Hand tracking runs entirely in this browser with MediaPipe. No video or images are uploaded or stored.
             </p>
           </motion.aside>

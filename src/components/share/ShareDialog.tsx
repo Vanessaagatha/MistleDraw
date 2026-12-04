@@ -64,7 +64,7 @@ function ShareBody({ album }: { album: AlbumSummary }) {
         {album.coverThumb ? (
           <img src={album.coverThumb} alt="" className="mx-auto h-full w-auto border-2 border-ink object-contain" />
         ) : (
-          <span className="hand grid h-full place-items-center text-center text-lg text-ink/60">{album.name}</span>
+          <span className="hand grid h-full place-items-center text-center text-lg text-ink/70">{album.name}</span>
         )}
       </Envelope>
 
@@ -93,7 +93,7 @@ function ShareBody({ album }: { album: AlbumSummary }) {
               <Share2 className="size-4" /> More ways to send
             </SecondaryButton>
           )}
-          <p className="text-xs text-ink/60">
+          <p className="text-xs text-ink/70">
             Copy it now: for your privacy the link isn't stored anywhere, so it can't be shown again. You can always make a new one.
           </p>
         </div>
@@ -127,14 +127,14 @@ function ShareBody({ album }: { album: AlbumSummary }) {
       {shares && shares.length > 0 && (
         <section aria-label="Links for this album" className="border-t-2 border-dashed border-ink/20 pt-3">
           <h3 className="text-sm font-semibold text-ink">
-            Links for this album <span className="font-normal text-ink/60">({live.length} working)</span>
+            Links for this album <span className="font-normal text-ink/70">({live.length} working)</span>
           </h3>
           <ul className="mt-2 flex flex-col gap-1.5" data-testid="share-list">
             {shares.map((s) => {
               const on = isLive(s);
               return (
                 <li key={s.id} className="flex items-center justify-between gap-2 text-sm">
-                  <span className={on ? "text-ink" : "text-ink/45"}>
+                  <span className={on ? "text-ink" : "text-ink/70"}>
                     Made {day(s.createdAt)} · {s.revokedAt ? "turned off" : on ? `works until ${day(s.expiresAt)}` : "expired"}
                   </span>
                   {on && (

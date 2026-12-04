@@ -40,7 +40,7 @@ export function BackupPanel({
             <Cloud className="size-4 shrink-0 animate-pulse text-frost-deep" /> Backing up {Math.min(state.done + 1, state.total)} of {state.total}…
           </p>
           <progress className="mt-2 h-2 w-full accent-[var(--color-frost-deep)]" max={state.total} value={state.done} aria-label="Backup progress" />
-          <p className="mt-1 text-xs text-ink/55">Keep this page open until it's done.</p>
+          <p className="mt-1 text-xs text-ink/70">Keep this page open until it's done.</p>
         </div>
       ) : (
         <>
@@ -83,7 +83,7 @@ export function BackupPanel({
                   <Cloud className="size-4" /> Back up to my account
                 </SecondaryButton>
               )}
-              <p className="min-w-0 flex-1 text-xs text-ink/60">
+              <p className="min-w-0 flex-1 text-xs text-ink/70">
                 {n(pending.length)} not backed up yet. Copies go to “{album.name}” in your private account (where you can also share it with a link); they stay on this device too.
               </p>
             </div>

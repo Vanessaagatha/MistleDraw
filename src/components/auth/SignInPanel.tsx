@@ -59,7 +59,7 @@ export function SignInPanel({ onGuest }: { onGuest: () => void }) {
             </>
           )}
         </p>
-        <p className="mt-2 text-sm text-ink/55">No email after a few minutes? Check spam.</p>
+        <p className="mt-2 text-sm text-ink/70">No email after a few minutes? Check spam.</p>
         <div className="mt-5 flex flex-col gap-2">
           {mode === "check-email" && (
             <SecondaryButton onClick={resend} disabled={busy}>
@@ -109,7 +109,7 @@ export function SignInPanel({ onGuest }: { onGuest: () => void }) {
         <GoogleG /> Continue with Google
       </SecondaryButton>
 
-      <div className="flex items-center gap-3 text-sm text-ink/50" aria-hidden>
+      <div className="flex items-center gap-3 text-sm text-ink/70" aria-hidden>
         <span className="h-px flex-1 bg-ink/20" /> or with email <span className="h-px flex-1 bg-ink/20" />
       </div>
 
@@ -175,7 +175,7 @@ export function SignInPanel({ onGuest }: { onGuest: () => void }) {
         )}
       </form>
 
-      <button onClick={onGuest} className="focus-ring hand self-center rounded-full px-2 text-xl font-semibold text-ink/65 underline decoration-wavy decoration-berry/50 underline-offset-4 hover:text-berry">
+      <button onClick={onGuest} className="focus-ring hand self-center rounded-full px-2 text-xl font-semibold text-ink/70 underline decoration-wavy decoration-berry/50 underline-offset-4 hover:text-berry">
         or keep going as a guest
       </button>
     </div>

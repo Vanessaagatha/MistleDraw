@@ -41,7 +41,7 @@ export default defineConfig({
       reuseExistingServer: true,
     },
     {
-      command: "npm run build:e2e && npx vite preview --outDir dist-e2e --port 4180 --strictPort --bypass-lock",
+      command: "npm run build:e2e && npx vite preview --mode e2e --outDir dist-e2e --port 4180 --strictPort --bypass-lock",
       url: BASE_URL,
       reuseExistingServer: true,
       timeout: 240_000,

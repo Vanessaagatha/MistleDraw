@@ -228,7 +228,7 @@ export function PhotoViewer({ source, photo, album, albums, backedUp, canBackUp,
                 {note.text}
               </p>
             )}
-            <p className="text-xs text-ink/50">
+            <p className="text-xs text-ink/70">
               {photo.shots} frames{photo.style === "doodle" ? " · doodle" : ""} · {new Date(photo.createdAt).toLocaleString()}
             </p>
           </div>

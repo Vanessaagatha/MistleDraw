@@ -192,10 +192,10 @@ export function ImportPrompt({ autoOpen, onOpenAccount }: { autoOpen: boolean; o
                         <span className="relative block">
                           <img src={p.thumb} alt="" className="mx-auto h-28 w-auto border-2 border-ink bg-paper-light object-contain" />
                           <span aria-hidden className="absolute right-0 top-0 rounded-md bg-paper-light">
-                            {on ? <CheckSquare className="size-5 text-berry" /> : <Square className="size-5 text-ink/50" />}
+                            {on ? <CheckSquare className="size-5 text-berry" /> : <Square className="size-5 text-ink/70" />}
                           </span>
                         </span>
-                        <span className="mt-1 block truncate text-center text-xs text-ink/65">{album}</span>
+                        <span className="mt-1 block truncate text-center text-xs text-ink/70">{album}</span>
                       </label>
                     </li>
                   );
@@ -208,7 +208,7 @@ export function ImportPrompt({ autoOpen, onOpenAccount }: { autoOpen: boolean; o
                     Importing {Math.min(phase.done + 1, phase.total)} of {phase.total}…
                   </p>
                   <progress className="mt-2 h-2 w-full" max={phase.total} value={phase.done} aria-label="Import progress" />
-                  <p className="mt-1 text-xs text-ink/55">Keep this page open until it's done.</p>
+                  <p className="mt-1 text-xs text-ink/70">Keep this page open until it's done.</p>
                 </div>
               )}
 
@@ -221,7 +221,7 @@ export function ImportPrompt({ autoOpen, onOpenAccount }: { autoOpen: boolean; o
                   {result ? "Done" : "Not now"}
                 </SecondaryButton>
               </div>
-              <p className="mt-3 text-xs text-ink/55">
+              <p className="mt-3 text-xs text-ink/70">
                 Each photo goes into the album with the same name in your private account. Nothing is deleted from this device.
               </p>
             </>

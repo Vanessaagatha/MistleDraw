@@ -115,7 +115,7 @@ export function SaveToAlbum({ strip, onOpenAlbum }: { strip: PrintedStrip | null
       </label>
       {chosen === NEW && (
         <label className="flex items-center gap-2">
-          <FolderPlus className="size-4 shrink-0 text-ink/60" />
+          <FolderPlus className="size-4 shrink-0 text-ink/70" />
           <input
             autoFocus
             aria-label="New album name"
@@ -139,7 +139,7 @@ export function SaveToAlbum({ strip, onOpenAlbum }: { strip: PrintedStrip | null
           Also back up to my account
         </label>
       ) : (
-        <p className="text-xs text-ink/55">Saved only on this device. Nothing is uploaded.</p>
+        <p className="text-xs text-ink/70">Saved only on this device. Nothing is uploaded.</p>
       )}
     </div>
   );

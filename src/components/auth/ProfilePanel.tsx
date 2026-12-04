@@ -79,15 +79,15 @@ export function ProfilePanel() {
       {msg && <FormMessage tone={msg.tone}>{msg.text}</FormMessage>}
 
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-2xl bg-paper px-4 py-3 text-sm">
-        <dt className="text-ink/55">Email</dt>
+        <dt className="text-ink/70">Email</dt>
         <dd className="min-w-0 break-words font-medium" data-testid="profile-email">
           {user.email ?? "–"}
         </dd>
-        <dt className="text-ink/55">Signs in with</dt>
+        <dt className="text-ink/70">Signs in with</dt>
         <dd className="font-medium">{method}</dd>
       </dl>
 
-      <p className="flex items-start gap-2 text-sm text-ink/65">
+      <p className="flex items-start gap-2 text-sm text-ink/70">
         <Cloud className="mt-0.5 size-4 shrink-0 text-frost-deep" />
         Your albums stay on this device until you choose to back them up.
       </p>
