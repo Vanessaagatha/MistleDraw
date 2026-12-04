@@ -10,9 +10,9 @@ It describes what exists, how the code is organised, and the rules to keep.
 **MistleDraw — "Draw Your Christmas Magic."** A Christmas photobooth web app. You step into a hand-drawn booth, your webcam shows you, and you **draw in the air with your index finger** (hand tracking in the browser). You take **3 or 4 photos** with a timer; they become a **photo strip** (with your drawings in every frame) that "prints" out of a slot. Friends can join with an invite link and **draw together live**.
 
 - Repo: https://github.com/Vanessaagatha/MistleDraw (branch `main`, auto-deploys to Vercel)
-- **In progress:** the memory-platform roadmap (albums, accounts, cloud, sharing), phase by phase on branch `feature/memory-platform`. Merge to `main` only after approval. Phase 1 (tests in repo, palette, navigation) is merged. Phase 2 (albums on this device) is done on the branch.
+- **In progress:** the memory-platform roadmap (albums, accounts, cloud, sharing), phase by phase on branch `feature/memory-platform`. Merge to `main` only after approval. Phase 1 (tests in repo, palette, navigation) is merged. Phase 2 (albums on this device) is merged. Phase 3 (accounts: Supabase Auth, Google + email) is done on the branch; the one-time dashboard setup is in `docs/SUPABASE_SETUP.md`.
 - **Decisions made:** doodle look = on-device filter (later phase; frame/stickers like the reference, no AI upload) · deleting an album moves its photos to "My Christmas Memories" unless "Also delete the photos" is ticked · cloud limit 100 photos per account (Supabase free storage is ~1 GB) · sign-in = Google first, email second.
-- Hosting: Vercel (project `mistledraw`, Hobby). No backend yet, no accounts, no paid APIs. Albums live in the browser (IndexedDB).
+- Hosting: Vercel (project `mistledraw`, Hobby). Accounts: Supabase (project `fgkaziwmxjmpnknxooqt`, free plan) with Auth + a `profiles` table. Albums still live only in the browser (IndexedDB). No paid APIs.
 - Everything camera-related runs **locally in the browser**. Video is never uploaded or sent to friends.
 
 ## 2. Tech stack (exact versions)
@@ -33,7 +33,7 @@ No router library (tiny hash router). No state library. No backend.
 
 ## 3. User flow
 
-0. **Main navigation** (home and album): Home · Enter the Booth · My Album · Draw Together. A pill bar at the top on wide screens, a tab bar at the bottom on phones (`components/ui/MainNav.tsx`). Inside the booth a compact nav: Home + My Album. Sign in comes in Phase 3.
+0. **Main navigation** (home, album, account): Home · Enter the Booth · My Album · Draw Together · Sign in / Profile. A pill bar at the top from 1024 px, a tab bar at the bottom on phones and tablets (`components/ui/MainNav.tsx`). Inside the booth a compact nav: Home + My Album. The Sign in item is hidden when Supabase isn't configured.
 1. **Home (`#/`)**: an original hand-drawn Christmas photobooth SVG draws itself line by line (sign "MISTLEDRAW", lights, snow, red curtain, stool, mirror, wreath, candy cane, hot cocoa). The "featured strips" window shows the user's last 5 strips (thumbnails in localStorage). Footer: How it works / Draw together / Privacy (info sheet dialog).
 2. Click **enter** → red velvet curtains close and open → **Booth (`#/booth`)**.
 3. **Booth: "Strike a Pose"**: camera in an inked rounded frame on candy-cane wallpaper.
@@ -47,7 +47,11 @@ No router library (tiny hash router). No state library. No backend.
    - `#/album?a=<id>`: one album: strips hang from a string; Rename; Delete album (not the default one): photos move to the default album unless "Also delete the photos" is ticked.
    - Photo viewer: full-size image, caption (≤200 chars), Set as cover, Download (`mistledraw-<album>-<yyyymmddhhmm>.jpg`), Move to album, Delete photo (confirm).
    - The home booth window shows the newest saved strips.
-5. **Draw together**: "Draw together" → name → "Create invite link" → share link (`#/booth?room=mistle-xxxxxxxx`, copy or WhatsApp). Up to 6 people. Everyone draws on their own camera; strokes and named cursors sync live. Join/leave/clear toasts; the host can end the session. Old links `#/studio?room=…` still work. The nav's **Draw Together** opens `#/booth?invite=1`, which opens the invite panel (the param is dropped after use).
+5. **Accounts (`#/account`)**, always optional (guests can do everything else):
+   - Signed out: **Continue with Google** (checks first that Google is switched on in Supabase), or email: **Sign in** / **Create account** (password ≥ 8, confirmation email, "Send the link again"), **Forgot password?** (email link → "Choose a new password"), "or keep going as a guest".
+   - Signed in: **Profile**: picture (from Google) or initial, name (editable, stored in `profiles`), email, sign-in method, **Sign out**. A note says album backup comes next.
+   - Return from Google/email links: PKCE `?code=…&flow=signup|recovery` is exchanged by `AuthProvider`, the address is cleaned to `#/account` (or where you were before Google), and a one-time notice explains the result (e.g. link opened in another browser).
+6. **Draw together**: "Draw together" → name → "Create invite link" → share link (`#/booth?room=mistle-xxxxxxxx`, copy or WhatsApp). Up to 6 people. Everyone draws on their own camera; strokes and named cursors sync live. Join/leave/clear toasts; the host can end the session. Old links `#/studio?room=…` still work. The nav's **Draw Together** opens `#/booth?invite=1`, which opens the invite panel (the param is dropped after use).
 
 ## 4. Architecture
 
@@ -68,6 +72,8 @@ webcam ─▶ <video> ─▶ MediaPipe HandLandmarker (21 landmarks per frame)
 ```
 
 Albums (`lib/album/`): `db.ts` is a tiny IndexedDB wrapper (database `mistledraw` v1; stores `albums`, `photos` (metadata + small preview, indexes `albumId`, `contentHash`), `files` (full JPEG blob by photo id), so lists never load every JPEG). `albumStore.ts` has all operations (create/rename/delete album, save/caption/cover/move/delete photo, recent photos), validates names (1–60) and captions (≤200), turns "disk full" into a friendly message, asks `navigator.storage.persist()` after the first save, and notifies listeners in this tab and other tabs (BroadcastChannel). `hooks/useAlbums.ts` re-queries on every change. Writes resolve only after the transaction commits. Never `await` non-IndexedDB work (hashing, fetch) inside `tx()`: it would end the transaction early.
+
+Accounts (`lib/auth/`, `components/auth/`, `hooks/useAuth.ts`): `client.ts` builds the Supabase client lazily (separate chunk) with `flowType: "pkce"` and `detectSessionInUrl: false`; it refuses to run with an `sb_secret_` key. `AuthProvider` owns the session (status disabled/loading/signed-out/signed-in), the profile (from `profiles`, falling back to the account's metadata if the table is missing) and all actions; errors become friendly messages (`lib/auth/errors.ts`). Database: `supabase/migrations/0001_profiles.sql` (table + RLS + sign-up trigger), tested by `supabase/tests/profiles_test.sql`.
 
 Key ideas:
 - **Separation:** `src/lib/**` is plain TypeScript (no React). Hooks own lifecycles. Components are UI only.
@@ -90,6 +96,9 @@ Star topology: the host relays. Guest→host: `hello`, `op`, `presence`, `presen
 ## 5. File map
 
 ```
+supabase/migrations/            SQL to run in the Supabase SQL Editor (0001_profiles.sql)
+supabase/tests/                 RLS tests for plain Postgres (+ _local_auth_stub.sql)
+docs/SUPABASE_SETUP.md          one-time dashboard setup (URLs, email, Google)
 scripts/prepare-mediapipe.mjs   runs before dev/build: copies MediaPipe WASM to public/mediapipe/wasm,
                                 downloads hand_landmarker.task to public/models (both git-ignored)
 src/
@@ -102,10 +111,12 @@ src/
                 gallery.ts (legacy: old localStorage previews, read + remove only)
   lib/collab/   protocol.ts · room.ts (CollabRoom) · errors.ts
   lib/album/    db.ts (IndexedDB wrapper) · albumStore.ts (all album operations) · format.ts
-  hooks/        useAlbums (useAlbumList, useAlbumPhotos, useRecentThumbs) · useCamera · useHandTracking · useDrawingEngine · useShootSession · useCollab · useIdentity · useToasts · useHashRoute
+  lib/auth/     client.ts (lazy Supabase client, PKCE, provider check) · errors.ts (friendly messages)
+  hooks/        useAuth (context + types) · useAlbums (useAlbumList, useAlbumPhotos, useRecentThumbs) · useCamera · useHandTracking · useDrawingEngine · useShootSession · useCollab · useIdentity · useToasts · useHashRoute
   components/
     home/       BoothHome · DoodleBooth (the SVG) · InfoSheet · Curtains
     album/      AlbumPage · AlbumShelf · AlbumDetail · PhotoViewer · NameDialog
+    auth/       AuthProvider · AccountPage · SignInPanel · ProfilePanel (+ NewPasswordPanel) · fields
     booth/      BoothPage (main screen) · BoothControls · ShotTiles · PrintOut · SaveToAlbum
     studio/     Stage (video + 2 canvases) · GestureCoach · TrackingStatus · SettingsPanel · InvitePanel · JoinDialog
                 Participants · Dialog · Toasts · StudioMessage (camera/model messages)
@@ -119,7 +130,7 @@ src/
 - **Colours:** one source, `src/config/palette.ts` (`COLORS`), mirrored as `--color-*` tokens in `src/index.css` (`@theme`). The test `tests/e2e/palette.spec.ts` fails if they drift. **Never hard-code a hex in components or lib**: canvas/SVG code uses `COLORS.x`, classes use `bg-ink`, `text-berry`, `shadow-[3px_3px_0_var(--color-ink)]` etc.
   - Brand: Pine `ink`/`forest` #173B32 · Warm Cream `paper` #F7F1E7 · Cranberry `berry` #A6464F · Champagne Gold `gold` #C6A66B · Frost Blue `frost` #B8D1D5
   - Shades: `forest-deep` #0E2620 · `forest-light` #24503F · `leaf` #4E8466 · `paper-light` #FCF8F1 · `snow` #FFFCF6 · `berry-light` #C25F68 · `berry-deep` #843540 · `gold-light` #DCC395 · `gold-deep` #8A6C35 · `frost-deep` #3D6F78 · `mint` #86C6A0 (status green)
-  - Exceptions: `PEOPLE_COLORS` (name tags) and the WhatsApp brand green, both in palette.ts.
+  - Exceptions: `PEOPLE_COLORS` (name tags) and the WhatsApp brand green (both in palette.ts), and the Google "G" logo colours in `components/auth/fields.tsx` (Google's branding).
 - **Fonts:** Fredoka (UI and headings), Caveat (handwritten notes, `.hand`). Loaded from Google Fonts in `index.html`.
 - **Surfaces:** `.paper` (inked border + offset shadow), `.paper-soft` (light, for overlays). Primary button = red fill + ink border + offset shadow.
 - **Ink:** glowing light trails: outer glow + bright core (`lib/drawing/render.ts`).
@@ -133,7 +144,7 @@ src/
 4. **Keep gesture detection separate from UI rendering** (`lib/` vs `components/`).
 5. **Validate everything from peers** (`protocol.ts` parsers). Bump `PROTOCOL_VERSION` on incompatible message changes.
 6. **TypeScript 7 with `erasableSyntaxOnly`:** no `constructor(private x)` and no `enum`.
-7. **No unnecessary libraries.** No backend/database unless explicitly decided.
+7. **No unnecessary libraries.** Backend = Supabase only (decided). Frontend uses only the **publishable** key (`.env`, public by design); the secret key never goes in this repo. Every table has Row Level Security; never trust a user id sent by the client.
 8. **Every user-facing state has an error message and a way out:** camera blocked, no camera, camera busy or unplugged, insecure page, model download failure (retry), hand lost, invalid invite link, host left.
 9. After changes: `npm run typecheck`, `npm run lint`, `npm run build` and `npm run test:e2e` must pass.
 10. Colours only from `src/config/palette.ts` / the CSS tokens (see section 6).
@@ -147,7 +158,7 @@ npm run build      # typecheck + production build into dist/
 npm run lint
 npm run test:e2e   # Playwright end-to-end tests (see section 9)
 ```
-Vercel: import the repo; Vite defaults (build `npm run build`, output `dist`). No env vars needed. Pushing to `main` redeploys.
+Vercel: import the repo; Vite defaults (build `npm run build`, output `dist`). No env vars needed in Vercel: the public Supabase URL + publishable key are in the committed `.env` (override in `.env.local`, git-ignored). Pushing to `main` redeploys.
 
 ## 9. Tests
 
@@ -158,9 +169,13 @@ Vercel: import the repo; Vite defaults (build `npm run build`, output `dist`). N
 
 Unit tests (`tests/unit`, run in Node by the `unit` project with `fake-indexeddb`): the album store (default album, validation, duplicates, cover fallback, delete/move, notifications). `npm run test:unit` runs only these.
 
-E2E specs: home, nav, palette, album, tracking, drawing, drawing-toggle, strip (3/4 shots, download), camera cleanup, model error, permission denied, no camera, collab (two browsers), mobile.
+Database tests: `supabase/tests/profiles_test.sql` (see docs/SUPABASE_SETUP.md).
 
-**Not covered:** a live hand on a real webcam (lighting, angles), the public PeerJS cloud server, real-world networks (strict NATs), Safari/iOS, and the Share button on real phones.
+Auth e2e tests use `tests/e2e/supabase-mock.ts`: the e2e build points at `http://supabase.test` and the mock answers GoTrue/PostgREST calls, so no real accounts or emails.
+
+E2E specs: home, nav, palette, album, auth (email sign-up + confirm, Google, password reset, edge cases), tracking, drawing, drawing-toggle, strip (3/4 shots, download), camera cleanup, model error, permission denied, no camera, collab (two browsers), mobile.
+
+**Not covered:** real Supabase/Google sign-in and real emails (needs the dashboard setup; check by hand), a live hand on a real webcam (lighting, angles), the public PeerJS cloud server, real-world networks (strict NATs), Safari/iOS, and the Share button on real phones.
 
 ## 10. Known limitations
 

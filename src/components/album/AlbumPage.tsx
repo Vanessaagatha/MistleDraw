@@ -15,7 +15,7 @@ export function AlbumPage({ albumId, onGo, onOpenAlbum }: { albumId: string | nu
   }, [albumId]);
 
   return (
-    <div className="relative min-h-dvh overflow-x-hidden bg-paper pb-28 sm:pb-12">
+    <div className="relative min-h-dvh overflow-x-hidden bg-paper pb-28 lg:pb-12">
       <div className="pointer-events-none fixed inset-0">
         <Snowfall density={0.25} tone="light" />
       </div>

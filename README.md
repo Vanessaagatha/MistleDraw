@@ -2,19 +2,24 @@
 
 **Draw Your Christmas Magic.**
 
-MistleDraw is a Christmas-themed web app where you draw in the air with your hand. Your webcam sees your hand, [MediaPipe Hand Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker) finds its 21 landmarks, and a glowing cursor follows the tip of your index finger. Everything runs locally in the browser: no backend, no account, and no video ever leaves your device.
+MistleDraw is a Christmas-themed web app where you draw in the air with your hand. Your webcam sees your hand, [MediaPipe Hand Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker) finds its 21 landmarks, and a glowing cursor follows the tip of your index finger. Camera work runs locally in the browser and no video ever leaves your device. Accounts are optional.
 
 > **Status:** a Christmas photobooth: a hand-drawn booth to step into, air drawing with your finger, 4-shot photo strips, and drawing together with friends.
 
 ## Features
 
 **Navigation**
-- Home · Enter the Booth · My Album · Draw Together: a pill bar on wide screens, a tab bar on phones, and a compact Home/Album nav inside the booth
+- Home · Enter the Booth · My Album · Draw Together · Sign in/Profile: a pill bar on wide screens, a tab bar on phones and tablets, and a compact Home/Album nav inside the booth
 
 **My Album**
 - **Save to album** on the print-out keeps the full-size strip on this device (IndexedDB). Nothing is saved without pressing it, and nothing is uploaded
 - Albums: "My Christmas Memories" plus your own; create, rename, delete (photos move to the default album unless you choose to delete them)
 - Photos: caption, set as album cover, move, download, delete; the same strip is never stored twice
+
+**Accounts (optional)**
+- Sign in with **Google** or **email** (confirmation email, forgot password). Guests can use everything without an account
+- Profile with your name and picture; album backup to your account is next on the roadmap
+- One-time setup in the Supabase and Google dashboards: [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md)
 
 **The doodle booth (home)**
 - An original hand-drawn Christmas photobooth that draws itself line by line when the site loads (sign, lights, snow, curtain, stool, mirror, wreath, candy cane, hot cocoa)
@@ -97,7 +102,7 @@ All colours live in `src/config/palette.ts` and the matching `--color-*` tokens 
    - Output directory: `dist`
 3. Deploy. The build step downloads the model, so the deployed site serves everything from its own domain.
 
-No environment variables are needed. Vercel serves over https, so the camera works.
+No environment variables are needed in Vercel: the public Supabase URL and publishable key are in `.env` (safe to publish; the database is protected by Row Level Security). Never add the secret key. Vercel serves over https, so the camera works.
 
 ### Collaboration server (optional)
 
@@ -161,6 +166,7 @@ src/
 
 - Video frames go from your camera to MediaPipe inside your browser tab. They are never uploaded, stored or sent to friends.
 - In a shared session, only strokes, cursor positions and your chosen name travel, directly between browsers. The signaling server only helps browsers find each other.
+- Accounts are optional. If you make one, Supabase stores your email, your name and (with Google) your profile picture link. Nothing else is uploaded: photos stay on your device.
 - Strips are created in your browser. They are kept only if you press **Save to album** (stored in this browser, on this device) or **Download**. Clearing your browser's site data deletes saved albums.
 
 ## Troubleshooting

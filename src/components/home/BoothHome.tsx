@@ -15,7 +15,7 @@ export function BoothHome({ onEnter, onGo }: { onEnter: () => void; onGo: (to: N
   const [info, setInfo] = useState<InfoTab | null>(null);
 
   return (
-    <div className="relative flex min-h-dvh flex-col overflow-hidden bg-paper pb-20 sm:pb-0">
+    <div className="relative flex min-h-dvh flex-col overflow-hidden bg-paper pb-20 lg:pb-0">
       <div className="pointer-events-none fixed inset-0">
         <Snowfall density={0.35} tone="light" />
       </div>

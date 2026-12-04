@@ -1,6 +1,8 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { lazy, Suspense, useState } from "react";
 import { AlbumPage } from "./components/album/AlbumPage";
+import { AccountPage } from "./components/auth/AccountPage";
+import { AuthProvider } from "./components/auth/AuthProvider";
 import { BoothHome } from "./components/home/BoothHome";
 import type { NavTarget } from "./components/ui/MainNav";
 import { Curtains } from "./components/home/Curtains";
@@ -39,7 +41,7 @@ export default function App() {
   };
 
   return (
-    <>
+    <AuthProvider>
       <AnimatePresence mode="wait">
         <motion.div key={route} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
           {route === "booth" ? (
@@ -52,6 +54,8 @@ export default function App() {
                 clearRoomParam={() => navigate("booth")}
               />
             </Suspense>
+          ) : route === "account" ? (
+            <AccountPage onGo={go} />
           ) : route === "album" ? (
             <AlbumPage albumId={params.get("a")} onGo={go} onOpenAlbum={(id) => navigate("album", id ? { a: id } : undefined)} />
           ) : (
@@ -60,6 +64,6 @@ export default function App() {
         </motion.div>
       </AnimatePresence>
       <Curtains state={curtain} />
-    </>
+    </AuthProvider>
   );
 }
