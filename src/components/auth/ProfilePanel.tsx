@@ -1,4 +1,5 @@
-import { Cloud, LogOut, Pencil } from "lucide-react";
+import { Cloud, CloudUpload, LogOut, Pencil } from "lucide-react";
+import { requestImport } from "../../lib/cloud/importOffer";
 import { useState } from "react";
 import { MAX_DISPLAY_NAME, MIN_PASSWORD, useAuth } from "../../hooks/useAuth";
 import { PrimaryButton, SecondaryButton } from "../ui/Buttons";
@@ -88,8 +89,11 @@ export function ProfilePanel() {
 
       <p className="flex items-start gap-2 text-sm text-ink/65">
         <Cloud className="mt-0.5 size-4 shrink-0 text-frost-deep" />
-        Your albums stay on this device until you choose to back them up: open My Album and press “Back up to my account”.
+        Your albums stay on this device until you choose to back them up.
       </p>
+      <SecondaryButton onClick={requestImport} className="w-full">
+        <CloudUpload className="size-4" /> Move photos from this device
+      </SecondaryButton>
 
       <SecondaryButton onClick={() => void signOut().catch((err: unknown) => setMsg({ tone: "bad", text: errorText(err) }))} className="w-full">
         <LogOut className="size-4" /> Sign out

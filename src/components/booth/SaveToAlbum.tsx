@@ -5,6 +5,7 @@ import { useAlbumList } from "../../hooks/useAlbums";
 import { useAuth } from "../../hooks/useAuth";
 import { AlbumError, createAlbum, MAX_NAME, savePhoto, type AlbumSummary, type Photo } from "../../lib/album/albumStore";
 import { backupDevicePhotos } from "../../lib/cloud/backup";
+import { markOffered } from "../../lib/cloud/importOffer";
 import { PrimaryButton } from "../ui/Buttons";
 
 type SaveState =
@@ -57,6 +58,8 @@ export function SaveToAlbum({ strip, onOpenAlbum }: { strip: PrintedStrip | null
         albumId: target.id,
       });
       const home = list.find((a) => a.id === photo.albumId) ?? target;
+      // Saved while signed in: the person already chose about backup here, so the import prompt won't ask again.
+      if (signedIn && auth.user) markOffered(auth.user.id, [photo.contentHash]);
       const backup = signedIn && alsoBackUp;
       setState({ kind: "saved", album: home, photo, duplicate, backup: backup ? { kind: "running" } : null });
       if (backup) await backUp(home, photo);

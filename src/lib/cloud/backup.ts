@@ -50,3 +50,34 @@ export async function backupDevicePhotos(
   onProgress?.(photos.length, photos.length);
   return result;
 }
+
+export interface ImportGroup {
+  album: Pick<Album, "name" | "isDefault">;
+  photos: Photo[];
+}
+
+/**
+ * Brings device photos into the account, album by album (each into the account album with the
+ * same name). One overall progress count; stops early once the account is full.
+ */
+export async function importDevicePhotos(groups: ImportGroup[], onProgress?: (done: number, total: number) => void): Promise<BackupResult> {
+  const total = groups.reduce((n, g) => n + g.photos.length, 0);
+  const sum: BackupResult = { uploaded: 0, already: 0, failed: [], cloudAlbum: null };
+  let offset = 0;
+  let full: string | null = null;
+  for (const g of groups) {
+    if (full) {
+      sum.failed.push(...g.photos.map((p) => ({ photoId: p.id, message: full! })));
+    } else {
+      const r = await backupDevicePhotos(g.album, g.photos, (done) => onProgress?.(offset + done, total));
+      sum.uploaded += r.uploaded;
+      sum.already += r.already;
+      sum.failed.push(...r.failed);
+      sum.cloudAlbum ??= r.cloudAlbum;
+      full = r.failed.find((f) => f.message.includes(`${CLOUD_PHOTO_LIMIT} photos`))?.message ?? null;
+    }
+    offset += g.photos.length;
+  }
+  onProgress?.(total, total);
+  return sum;
+}

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useAlbumList } from "../../hooks/useAlbums";
 import type { AlbumSource } from "../../lib/album/source";
 import { CLOUD_PHOTO_LIMIT } from "../../lib/cloud/cloudStore";
+import { requestImport } from "../../lib/cloud/importOffer";
 import { clearStripThumbs, loadStripThumbs } from "../../lib/booth/gallery";
 import { NameDialog } from "./NameDialog";
 
@@ -21,8 +22,11 @@ export function AlbumShelf({ source, onOpen }: { source: AlbumSource; onOpen: (i
       <p className="hand text-2xl font-semibold text-berry">my album</p>
       <h1 className="mt-1 text-3xl font-semibold text-ink sm:text-4xl">{inAccount ? "In your account" : "Your albums"}</h1>
       {inAccount && albums.status === "ready" && (
-        <p className="mt-1 text-sm text-ink/60" data-testid="cloud-usage">
-          {total} of {CLOUD_PHOTO_LIMIT} photos backed up
+        <p className="mt-1 text-sm text-ink/60">
+          <span data-testid="cloud-usage">{total} of {CLOUD_PHOTO_LIMIT} photos backed up</span> ·{" "}
+          <button onClick={requestImport} className="focus-ring rounded-full font-semibold text-berry underline-offset-4 hover:underline">
+            Move photos from this device
+          </button>
         </p>
       )}
 

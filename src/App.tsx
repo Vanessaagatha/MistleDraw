@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { lazy, Suspense, useState } from "react";
 import { AlbumPage } from "./components/album/AlbumPage";
+import { ImportPrompt } from "./components/album/ImportPrompt";
 import { AccountPage } from "./components/auth/AccountPage";
 import { AuthProvider } from "./components/auth/AuthProvider";
 import { BoothHome } from "./components/home/BoothHome";
@@ -69,6 +70,7 @@ export default function App() {
         </motion.div>
       </AnimatePresence>
       <Curtains state={curtain} />
+      <ImportPrompt autoOpen={route !== "booth"} onOpenAccount={() => navigate("album", { in: "account" })} />
     </AuthProvider>
   );
 }
